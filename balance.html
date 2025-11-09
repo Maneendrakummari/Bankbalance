@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Banker's Balance Transfer Calculator — Premium</title>
+  <style>
+    /* =========================
+       THEME TOKENS (UPDATED: CREAM GOLD)
+    ==========================*/
+    :root {
+      --bg: #f5f0e1; /* cream gold background */
+      --panel: #ffffff;
+      --panel-tint: #fcfaf5;
+      --text: #2a2a22;
+      --muted: #7a6e5a;
+      --accent: #c9a552; /* gold */
+      --ring: rgba(201,165,82,0.35);
+      --btn-surface: #f5efe2;
+      --btn-hover: #efe4cc;
+      --row-alt: #f8f4ea;
+      --row-hover: #f3e9d7;
+      --best-bg: #faf7ec;
+      --best-border: #d3b46a;
+      --good: #3fa76a; --bad:#c84343; --warn:#d1a641;
+    }
+
+    /* Utility text colors for savings */
+    .text-good { color: var(--good); font-weight: 700; }
+    .text-bad  { color: var(--bad);  font-weight: 700; }
+
+    /* ============= Base ============= */
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial; background: var(--bg); color: var(--text); }
+    .container { max-width: 1200px; margin: 24px auto; padding: 16px; }
+    .grid { display:flex; flex-direction:column; align-items:center; gap:16px; }
+    .card { background: linear-gradient(180deg, var(--panel), var(--panel-tint)); border:1px solid rgba(0,0,0,0.08); border-radius:18px; padding:18px; box-shadow:0 8px 26px rgba(0,0,0,.08), 0 0 0 1px rgba(201,165,82,.05); width:100%; }
+    .centered { max-width: 760px; margin: 0 auto; }
+
+    h1, h2 { font-family: "Playfair Display", serif; font-weight:700; letter-spacing:.3px; }
+    h1 { font-size: clamp(1.4rem, 1.2rem + 1.2vw, 2rem); margin:0 0 8px; text-align:center; }
+    h2 { margin:0 0 12px; font-size:1.1rem; position:relative; text-align:center; }
+
+    /* ✅ Title in cream-gold */
+    .hero h1 { color: var(--accent); }
+
+    p.lead { margin:0 0 18px; color: var(--muted); text-align:center; }
+    label { display:block; font-size:.9rem; color: var(--muted); margin-bottom:6px; }
+    input, select { width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(201,165,82,.28); background:#fcfaf4; color: var(--text); outline:none; transition: box-shadow .15s ease, border .15s ease, transform .08s ease; }
+    input:hover, select:hover { transform: translateY(-1px); }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+
+    .row { display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width: 800px){
+      .row.three { grid-template-columns: repeat(3, 1fr); }
+      .row.four { grid-template-columns: repeat(4, 1fr); }
+      .row.five { grid-template-columns: repeat(5, 1fr); }
+      .row.two { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .btn { cursor:pointer; padding:12px 16px; border-radius:12px; border:1px solid rgba(0,0,0,0.1); background: linear-gradient(180deg, #ffffff, var(--btn-surface)); color:#12203a; font-weight:600; letter-spacing:.2px; transition: transform .06s ease, box-shadow .15s ease, background .2s ease; display:inline-flex; align-items:center; gap:8px; }
+    .btn:active { transform: translateY(1px); }
+    .btn:hover { background: var(--btn-hover); box-shadow: 0 6px 18px rgba(0,0,0,.12); border-color: var(--accent); }
+    .btn.primary { background: linear-gradient(180deg, #d8b464, #c9a552); border:1px solid #b38d3b; color:#fff; }
+    .btn.primary:hover { box-shadow: 0 0 0 2px rgba(201,165,82,.35), 0 10px 26px rgba(201,165,82,.32); }
+    .btn.small { padding:8px 10px; border-radius:10px; font-size:.9rem; }
+    .btn.ghost { background: transparent; border:1px dashed rgba(201,165,82,.45); color:#6b5a33; }
+
+    .actionbar { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+    .footerbar { padding:14px; text-align:center; }
+
+    .stats { display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width:700px){ .stats { grid-template-columns:repeat(2,1fr); } }
+    .stat { padding:14px; border-radius:14px; border:1px solid rgba(0,0,0,0.08); background: linear-gradient(180deg, var(--panel), #fbfdff); }
+    .stat h3 { margin:0; font-size:.95rem; color: var(--muted); text-align:left; }
+    .stat .val { font-size:1.3rem; font-weight:700; margin-top:6px; }
+
+    table { width:100%; border-collapse:collapse; background:#ffffff; border-radius:12px; overflow:hidden; border:1px solid rgba(0,0,0,.06); }
+    th, td { text-align:left; padding:10px; border-bottom:1px solid rgba(0,0,0,.06); }
+    thead th { background:#f2f6ff; color:#506080; font-weight:700; letter-spacing:.2px; }
+    tbody tr:nth-child(even){ background: var(--row-alt); }
+    tbody tr:hover { background: var(--row-hover); }
+    tr.best { outline:2px solid var(--best-border); background: var(--best-bg); }
+    .best-offer-badge { background: linear-gradient(135deg, #3fa76a, #2d8c55); color: white; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; margin-left: 8px; }
+
+    .hint { font-size:.85rem; color: var(--muted); }
+    .alert { padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,.12); background:#fff; margin:10px 0; }
+    .alert.error { border-color:#ffd1d1; background:#fff4f4; color:#8a1f1f; }
+    .alert.success { border-color:#c1e7d0; background:#f0f9f4; color:#1e6e3e; }
+    .alert.info { border-color:#b3d9ff; background:#f0f8ff; color:#1e5e8c; }
+    .footer { margin-top:14px; font-size:.85rem; color: var(--muted) }
+    .list { border:1px dashed rgba(0,0,0,.15); border-radius:12px; padding:8px; background:#fff }
+
+    .sticky-bar { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:50; background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); border:1px solid rgba(201,165,82,.25); box-shadow: 0 8px 30px rgba(201,165,82,.25); padding:10px; border-radius:14px; }
+
+    .hero h1 { text-align:center; margin:2px 0 6px; }
+    .mini { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; border:1px solid rgba(0,0,0,.06); }
+    .mini th, .mini td { padding:10px; border-bottom:1px solid rgba(0,0,0,.06); text-align:left; }
+    .mini thead th { background:#f2f6ff; color: var(--muted); font-weight:700; font-size:.9rem; }
+
+    /* Toasts */
+    .toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel); color: var(--text); border:1px solid rgba(0,0,0,.08); box-shadow:0 10px 30px rgba(0,0,0,.18); padding:12px 14px; border-radius:12px; display:none; z-index:60; }
+    .toast.show { display:block; animation: fadein .2s ease, fadeout .2s ease 2.8s forwards; }
+    @keyframes fadein { from{ opacity:0; transform: translateY(6px);} to{ opacity:1; transform:none; } }
+    @keyframes fadeout { to{ opacity:0; transform: translateY(6px);} }
+
+    /* Spinner */
+    .spinner { width:18px; height:18px; border:3px solid transparent; border-top-color: var(--accent); border-right-color: var(--accent); border-radius:50%; animation: spin .8s linear infinite; display:inline-block; vertical-align:middle; }
+    @keyframes spin { to { transform: rotate(360deg);} }
+
+    /* Print (PDF) */
+    @media print {
+      .sticky-bar, #toolbar-mount-footer, #backBtn { display:none !important; }
+      body { background:#fff; }
+      .card { box-shadow:none; border: none; }
+      #inputsCard { display:none !important; }
+      #resultsCard { display:block !important; }
+    }
+
+    .scenario-info { background: #f0f8ff; border-left: 4px solid #4a90e2; padding: 12px; margin: 16px 0; border-radius: 8px; }
+    .scenario-info h3 { margin: 0 0 8px 0; color: #2a2a22; font-size: 1rem; }
+    .scenario-info p { margin: 0; color: #5a5a5a; font-size: 0.9rem; }
+    
+    .amount-display { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 8px 12px; margin-top: 4px; font-size: 0.85rem; color: #495057; }
+    .amount-positive { color: #28a745; font-weight: 600; }
+    .amount-negative { color: #dc3545; font-weight: 600; }
+    
+    .calculated-field { background: #e8f5e8; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 12px; margin-top: 4px; font-size: 0.9rem; color: #2e7d32; font-weight: 600; }
+    
+    .total-outflow-section { background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 12px; padding: 16px; margin: 16px 0; }
+    .total-outflow-section h3 { margin: 0 0 12px 0; color: #856404; font-size: 1.1rem; }
+    .total-outflow-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 600px) { .total-outflow-grid { grid-template-columns: repeat(2, 1fr); } }
+    .total-outflow-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: white; border-radius: 8px; border: 1px solid #e9ecef; }
+    .total-outflow-label { font-weight: 600; color: #495057; }
+    .total-outflow-value { font-weight: 700; color: #2e7d32; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card centered hero" style="margin-bottom:14px">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <div style="flex:1">
+          <h1>Banker's Balance Transfer Calculator</h1>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- INPUTS CARD -->
+      <div class="card centered" id="inputsCard">
+        <h2 style="margin-top:0; text-align:center">Current Loan Information</h2>
+
+        <div id="inputErrors" class="alert error" style="display:none"></div>
+        <div class="row four">
+          <div>
+            <label>Original Principal (₹)</label>
+            <input type="number" id="originalPrincipal" placeholder="e.g., 1500000" min="0" step="1000" />
+          </div>
+          <div>
+            <label>Amount Paid (₹)</label>
+            <input type="number" id="amountPaid" placeholder="e.g., 300000" min="0" step="1000" />
+          </div>
+          <div>
+            <label>Remaining Tenure(m)</label>
+            <input type="number" id="remMonths" placeholder="e.g., 84" min="1" step="1" />
+          </div>
+          <div>
+            <label>Current Interest Rate(%)</label>
+            <input type="number" id="curRate" placeholder="e.g., 10.5" min="0" step="0.01" />
+          </div>
+        </div>
+
+        <div class="row two" style="margin-top:10px">
+          <div>
+            <label>Outstanding Principal (₹)</label>
+            <div class="calculated-field" id="outstandingPrincipalDisplay">₹0</div>
+          </div>
+          <div>
+            <label>Remaining Outflow (Current Bank)</label>
+            <div class="calculated-field" id="currentOutflowDisplay">₹0</div>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid rgba(201,165,82,0.45); margin:16px 0" />
+        <h2 style="text-align:center">Add Bank Offer</h2>
+
+        <!-- Five inputs in a single row -->
+        <div class="row five">
+          <div>
+            <label>Bank / Offer Name</label>
+            <input type="text" id="offerName" placeholder="e.g., Bank Y Special" />
+          </div>
+          <div>
+            <label>Interest Rate(%)</label>
+            <input type="number" id="offerRate" placeholder="e.g., 9.1" min="0" step="0.01" />
+          </div>
+          <div>
+            <label>Tenure (months)</label>
+            <input type="number" id="offerMonths" placeholder="e.g., 84" min="1" step="1" />
+          </div>
+          <div>
+            <label>Loan Amount Offered (₹)</label>
+            <input type="number" id="offerPrincipal" placeholder="e.g., 1200000" min="0" step="1000" value="" />
+          </div>
+          <div>
+            <label>Amount to Customer (₹)</label>
+            <div class="amount-display" id="amountToCustomer">₹0</div>
+          </div>
+        </div>
+
+        <div class="row three" style="margin-top:10px">
+          <div>
+            <label>Processing Fee (₹)</label>
+            <input type="number" id="offerFeeVal" placeholder="e.g., 5000" min="0" step="100" />
+          </div>
+          <div>
+            <label>Other/Foreclosure Fees (₹)</label>
+            <input type="number" id="offerOtherFees" placeholder="e.g., 2000" min="0" step="100" />
+          </div>
+          <div class="actionbar" style="justify-content:center">
+            <button class="btn" id="addOfferBtn" type="button" title="Add Offer">Add Offer</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="list" id="offersList">
+            <div class="hint" style="padding:8px">No offers added yet. Add at least one offer to compare.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULTS CARD -->
+      <div class="card" id="resultsCard" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
+          <h2 style="margin:0">Balance Transfer Comparison</h2>
+          <div style="display:flex; gap:8px; align-items:center">
+            <button class="btn ghost" id="backBtn" type="button">Back</button>
+          </div>
+        </div>
+        <div id="resultBadges" style="margin:8px 0 4px"></div>
+        
+        <!-- Best Offer Recommendation -->
+        <div id="bestOfferAlert" class="alert success" style="display:none">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <strong> Recommended Balance Transfer:</strong> 
+              <span id="bestOfferName"></span> - <span id="bestOfferSavings"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Outflow Comparison Section -->
+        <div class="total-outflow-section">
+          <h3>📊 Total Outflow Comparison</h3>
+          <div class="total-outflow-grid">
+            <div class="total-outflow-item">
+              <span class="total-outflow-label">Current Bank Total Outflow:</span>
+              <span class="total-outflow-value" id="totalCurrentOutflow">₹0</span>
+            </div>
+            <div class="total-outflow-item">
+              <span class="total-outflow-label">Recommended Option Total Outflow:</span>
+              <span class="total-outflow-value" id="totalBestOfferOutflow">₹0</span>
+            </div>
+          </div>
+          <div style="margin-top: 12px; padding: 10px; background: #e8f5e8; border-radius: 8px; text-align: center;">
+            <strong>Total Net Savings with Best Offer:
+              <span id="totalNetSavings">₹0</span>
+            </strong>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><h3>Current EMI</h3><div class="val" id="curEmi">—</div></div>
+          <div class="stat"><h3>Remaining Interest (Current)</h3><div class="val" id="curInt">—</div></div>
+          <div class="stat"><h3>Remaining Outflow (Current)</h3><div class="val" id="curOut">—</div></div>
+          <div class="stat"><h3>Best Net Savings</h3><div class="val" id="bestSavings">—</div></div>
+        </div>
+
+        <div style="margin-top:16px">
+          <h2 style="margin:0 0 8px">Bank Offer Comparison</h2>
+          <table id="offersTable">
+            <thead>
+              <tr>
+                <th>Bank / Offer</th>
+                <th>Rate (%)</th>
+                <th>Tenure (M)</th>
+                <th>Loan Amount</th>
+                <th>Amount to Customer</th>
+                <th>Total Fees</th>
+                <th>EMI</th>
+                <th>Interest</th>
+                <th>Total Outflow</th>
+                <th>Net Savings</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div id="toolbar-mount-results" style="margin-top:14px"></div>
+        
+      </div>
+
+      <div class="footerbar" id="toolbar-mount-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ===== Utilities =====
+    const fmtINR = (v, frac = 0) => (isFinite(v) ? v.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: frac, minimumFractionDigits: frac }) : '—');
+    const emi = (P, annualRate, n) => { const r = annualRate / 1200; if (P <= 0 || annualRate <= 0 || n <= 0) return 0; return P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); };
+    const totInterest = (emiVal, P, n) => Math.max(emiVal * n - P, 0);
+    const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); };
+
+    // Simple PDF export via browser print
+    function exportPDF(){
+      const results = document.getElementById('resultsCard');
+      if(results) results.style.display = 'block';
+      window.print();
+    }
+
+    // ===== State =====
+    let offers = []; // {id, name, rate, months, principal, feeVal, otherFees}
+    let offerSeq = 1;
+    let actionBar = null;
+
+    // ===== Current Loan Calculations =====
+    function calculateCurrentLoan() {
+      const originalPrincipal = +document.getElementById('originalPrincipal').value || 0;
+      const amountPaid = +document.getElementById('amountPaid').value || 0;
+      const remMonths = +document.getElementById('remMonths').value || 0;
+      const curRate = +document.getElementById('curRate').value || 0;
+      
+      // Calculate outstanding principal
+      const outstandingPrincipal = Math.max(0, originalPrincipal - amountPaid);
+      
+      // Calculate current loan details
+      let curEmi = 0;
+      let curInt = 0;
+      let curOut = 0;
+      let totalCurrentOutflow = 0;
+      
+      if (outstandingPrincipal > 0 && curRate > 0 && remMonths > 0) {
+        const curEmiRaw = emi(outstandingPrincipal, curRate, remMonths);
+        curEmi = Math.round(curEmiRaw);
+        curInt = totInterest(curEmiRaw, outstandingPrincipal, remMonths);
+        curOut = outstandingPrincipal + curInt;
+        
+        // Calculate total outflow for original principal (amount paid + remaining outflow)
+        totalCurrentOutflow = amountPaid + curOut;
+      } else if (originalPrincipal > 0) {
+        // If no remaining tenure, total outflow is just the amount paid
+        totalCurrentOutflow = amountPaid;
+      }
+      
+      // Update displays
+      document.getElementById('outstandingPrincipalDisplay').textContent = fmtINR(outstandingPrincipal);
+      document.getElementById('currentOutflowDisplay').textContent = fmtINR(curOut);
+      
+      return {
+        originalPrincipal,
+        amountPaid,
+        outstandingPrincipal,
+        remMonths,
+        curRate,
+        curEmi,
+        curInt,
+        curOut,
+        totalCurrentOutflow
+      };
+    }
+
+    // Update current loan calculations when inputs change
+    function updateCurrentLoan() {
+      calculateCurrentLoan();
+      updateAmountToCustomer();
+    }
+
+    // Calculate amount to customer
+    function calculateAmountToCustomer(offerPrincipal, currentPrincipal, fees) {
+      return offerPrincipal - currentPrincipal - fees;
+    }
+
+    // Update amount to customer display
+    function updateAmountToCustomer() {
+      const currentData = calculateCurrentLoan();
+      const currentPrincipal = currentData.outstandingPrincipal;
+      const offerPrincipal = +document.getElementById('offerPrincipal').value || 0;
+      const processingFee = +document.getElementById('offerFeeVal').value || 0;
+      const otherFees = +document.getElementById('offerOtherFees').value || 0;
+      const totalFees = processingFee + otherFees;
+      
+      const amountToCustomer = calculateAmountToCustomer(offerPrincipal, currentPrincipal, totalFees);
+      const displayElement = document.getElementById('amountToCustomer');
+      
+      displayElement.textContent = fmtINR(amountToCustomer);
+      if (amountToCustomer > 0) {
+        displayElement.className = 'amount-display amount-positive';
+      } else if (amountToCustomer < 0) {
+        displayElement.className = 'amount-display amount-negative';
+      } else {
+        displayElement.className = 'amount-display';
+      }
+    }
+
+    // ===== Read/Validate =====
+    function readCurrent(){
+      const data = calculateCurrentLoan();
+      return { 
+        P: data.outstandingPrincipal, 
+        remN: data.remMonths, 
+        curR: data.curRate,
+        curOut: data.curOut,
+        totalCurrentOutflow: data.totalCurrentOutflow,
+        amountPaid: data.amountPaid
+      };
+    }
+    function validateCurrent({ P, remN, curR }){
+      const errors = [];
+      if (!(P > 0)) errors.push('Outstanding principal must be > 0');
+      if (!(remN > 0)) errors.push('Remaining tenure must be > 0 months');
+      if (!(curR > 0)) errors.push('Current interest rate must be > 0');
+      return errors;
+    }
+
+    // ===== Offers CRUD =====
+    function addOffer(){
+      const name = (document.getElementById('offerName').value || '').trim() || 'Offer ' + offerSeq;
+      const rate = +document.getElementById('offerRate').value;
+      const months = +document.getElementById('offerMonths').value;
+      const principal = +document.getElementById('offerPrincipal').value;
+      const feeVal = +document.getElementById('offerFeeVal').value;
+      const otherFees = +(document.getElementById('offerOtherFees').value || 0);
+      const currentData = calculateCurrentLoan();
+
+      const amountToCustomer = calculateAmountToCustomer(principal, currentData.outstandingPrincipal, feeVal + otherFees);
+
+      const errs = [];
+      if (!(rate > 0)) errs.push('Rate must be > 0');
+      if (!(months > 0)) errs.push('Tenure must be > 0');
+      if (!(principal > 0)) errs.push('Loan amount must be > 0');
+      if (!(feeVal >= 0)) errs.push('Fee must be ≥ 0');
+      if (errs.length){ alert('Cannot add offer:\n' + errs.join('\n')); return; }
+
+      offers.push({ 
+        id: offerSeq++, 
+        name, 
+        rate, 
+        months, 
+        principal, 
+        feeVal, 
+        otherFees,
+        amountToCustomer 
+      });
+      renderOffersList();
+      ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('amountToCustomer').textContent = '₹0';
+      document.getElementById('amountToCustomer').className = 'amount-display';
+      toast('Bank offer added');
+    }
+    function removeOffer(id){
+      offers = offers.filter(o => o.id !== id);
+      renderOffersList(); renderOffersTable([]); const bs = document.getElementById('bestSavings'); if(bs) bs.textContent='—';
+      toast('Offer removed');
+    }
+
+    // Inline edit (click value to edit)
+    function makeEditable(td, key, offer){
+      const old = offer[key];
+      const input = document.createElement('input');
+      input.type = (key==='name')? 'text' : 'number';
+      input.value = old; input.style.width='100%'; input.onkeydown = (e)=>{ if(e.key==='Enter'){ input.blur(); } };
+      input.onblur = ()=>{ let v = input.value; if(key!=='name'){ v = +v; if(!(v>=0)){ td.textContent = old; return; }} offer[key]= (key==='months'||key==='rate'||key==='principal'||key==='feeVal'||key==='otherFees')? +v : v; 
+        // Recalculate amount to customer when principal or fees change
+        if (key === 'principal' || key === 'feeVal' || key === 'otherFees') {
+          const currentData = calculateCurrentLoan();
+          offer.amountToCustomer = calculateAmountToCustomer(offer.principal, currentData.outstandingPrincipal, offer.feeVal + (offer.otherFees || 0));
+        }
+        renderOffersList(); toast('Offer updated'); };
+      td.innerHTML=''; td.appendChild(input); input.focus();
+    }
+
+    // Renders the small table of added offers (above Calculate)
+    function renderOffersList(){
+      const wrap = document.getElementById('offersList');
+      wrap.innerHTML = '';
+      if (!offers.length){ wrap.innerHTML = '<div class="hint" style="padding:8px">No offers added yet. Add at least one offer to compare.</div>'; return; }
+      const table = document.createElement('table'); table.className = 'mini';
+      table.innerHTML = 
+        '<thead>' +
+          '<tr>' +
+            '<th>Bank / Offer</th>' +
+            '<th>Rate (%)</th>' +
+            '<th>Tenure (M)</th>' +
+            '<th>Loan Amount</th>' +
+            '<th>Amount to Customer</th>' +
+            '<th>Processing Fee</th>' +
+            '<th>Other Fees</th>' +
+            '<th></th>' +
+          '</tr>' +
+        '</thead>' +
+        '<tbody></tbody>';
+      const tbody = table.querySelector('tbody');
+      offers.forEach(o => {
+        const tr = document.createElement('tr');
+        const amountClass = o.amountToCustomer > 0 ? 'amount-positive' : (o.amountToCustomer < 0 ? 'amount-negative' : '');
+        
+        tr.innerHTML = 
+          '<td class="editable name">' + o.name + '</td>' +
+          '<td class="editable rate">' + o.rate + '%</td>' +
+          '<td class="editable months">' + o.months + 'M</td>' +
+          '<td class="editable principal">' + fmtINR(o.principal) + '</td>' +
+          '<td class="' + amountClass + '">' + fmtINR(o.amountToCustomer) + '</td>' +
+          '<td class="editable feeVal">' + fmtINR(o.feeVal) + '</td>' +
+          '<td class="editable otherFees">' + fmtINR(o.otherFees || 0) + '</td>' +
+          '<td style="white-space:nowrap">' +
+            '<button class="btn small" data-id="' + o.id + '" title="Duplicate">Copy</button>' +
+            '<button class="btn small" data-remove="' + o.id + '">Remove</button>' +
+          '</td>';
+        tr.querySelector('[data-id]')?.addEventListener('click', ()=>{ const dup = { ...o, id: offerSeq++ }; offers.push(dup); renderOffersList(); toast('Offer duplicated'); });
+        tr.querySelector('[data-remove]')?.addEventListener('click', ()=> removeOffer(o.id));
+        // inline edits (use raw values for editing)
+        tr.querySelector('.name').addEventListener('click', ()=> makeEditable(tr.querySelector('.name'), 'name', o));
+        tr.querySelector('.rate').addEventListener('click', ()=> { const td=tr.querySelector('.rate'); td.textContent=o.rate; makeEditable(td,'rate',o); });
+        tr.querySelector('.months').addEventListener('click', ()=> { const td=tr.querySelector('.months'); td.textContent=o.months; makeEditable(td,'months',o); });
+        tr.querySelector('.principal').addEventListener('click', ()=> { const td=tr.querySelector('.principal'); td.textContent=o.principal; makeEditable(td,'principal',o); });
+        tr.querySelector('.feeVal').addEventListener('click', ()=> { const td=tr.querySelector('.feeVal'); td.textContent=o.feeVal; makeEditable(td,'feeVal',o); });
+        tr.querySelector('.otherFees').addEventListener('click', ()=> { const td=tr.querySelector('.otherFees'); td.textContent=o.otherFees||0; makeEditable(td,'otherFees',o); });
+        tbody.appendChild(tr);
+      });
+      wrap.appendChild(table);
+    }
+
+    // Place results where the inputs card was
+    function placeResultsInInputsSpot(){
+      const inputs = document.getElementById('inputsCard');
+      const results = document.getElementById('resultsCard');
+      if (!inputs || !results) return;
+      if (results.previousElementSibling !== inputs){ inputs.insertAdjacentElement('beforebegin', results); }
+      results.style.display = 'block'; inputs.style.display = 'none';
+    }
+    function restoreInputs(){
+      const inputs = document.getElementById('inputsCard'); const results = document.getElementById('resultsCard');
+      if (inputs) inputs.style.display = ''; if (results) results.style.display = 'none';
+    }
+
+    // ===== Calculate (with spinner feedback) =====
+    function setCalculating(on){
+      const calcBtn = document.getElementById('calcBtn');
+      if (!calcBtn) return;
+      if (on){ calcBtn.disabled = true; calcBtn.dataset.label = calcBtn.innerHTML; calcBtn.innerHTML = '<span class="spinner"></span> Calculating...'; }
+      else { calcBtn.disabled = false; if (calcBtn.dataset.label) calcBtn.innerHTML = calcBtn.dataset.label; }
+    }
+
+    function calc(){
+      const errBox = document.getElementById('inputErrors'); if (errBox){ errBox.style.display='none'; errBox.innerHTML=''; }
+      setCalculating(true);
+      requestAnimationFrame(()=>{ // let spinner render
+        try {
+          const cur = readCurrent();
+          const badges = document.getElementById('resultBadges'); badges.innerHTML = '';
+          const bestOfferAlert = document.getElementById('bestOfferAlert'); bestOfferAlert.style.display = 'none';
+          const errs = validateCurrent(cur);
+          const resultsCard = document.getElementById('resultsCard'); resultsCard.style.display = 'none';
+          if (errs.length){
+            if (errBox){
+              errBox.innerHTML = '<b>Please fix:</b><ul style="margin:6px 0 0 18px">' + errs.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+              errBox.style.display = 'block';
+              document.getElementById('inputsCard').scrollIntoView({behavior:'smooth', block:'start'});
+            } else { alert('Please fix inputs.'); }
+            renderSummary(null); renderOffersTable([]); return;
+          }
+
+          const { P, remN, curR, curOut, totalCurrentOutflow } = cur;
+          const curEmiRaw = emi(P, curR, remN);
+          const curEmi = Math.round(curEmiRaw);
+          const curInt = totInterest(curEmiRaw, P, remN);
+          renderSummary({ curEmi, curInt, curOut, totalCurrentOutflow });
+
+          if (!offers.length){
+            const b = document.createElement('span'); b.className = 'pill warn'; b.textContent = 'Add at least one bank offer to compare'; badges.appendChild(b);
+            placeResultsInInputsSpot();
+            document.getElementById('curEmi').textContent = fmtINR(curEmi);
+            document.getElementById('curInt').textContent = fmtINR(curInt);
+            document.getElementById('curOut').textContent = fmtINR(curOut);
+            document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+
+          const results = offers.map(o => {
+            const n = o.months;
+            const totalFees = (o.feeVal || 0) + (o.otherFees || 0);
+            const newEmiRaw = emi(o.principal, o.rate, n);
+            const newEmi = Math.round(newEmiRaw);
+            const newInt = totInterest(newEmiRaw, o.principal, n);
+            const newOut = o.principal + newInt + totalFees;
+            const savings = totalCurrentOutflow - newOut;
+            return { ...o, monthsCalc: n, totalFees, newEmi, newInt, newOut, savings };
+          });
+
+          let bestIdx = -1; let bestVal = -Infinity;
+          results.forEach((r, i) => { if (r.savings > bestVal) { bestVal = r.savings; bestIdx = i; } });
+
+          // ===== Update total outflow comparison & banner (STAY vs TRANSFER) =====
+          document.getElementById('totalCurrentOutflow').textContent = fmtINR(totalCurrentOutflow);
+
+          let recommendedOutflow = totalCurrentOutflow;   // default recommendation: stay
+          let recommendationText = 'Stay with current bank';
+          let isTransfer = false;
+
+          if (bestIdx >= 0 && bestVal > 0) {
+            const bestOffer = results[bestIdx];
+            recommendedOutflow = bestOffer.newOut;
+            recommendationText = 'Transfer to ' + bestOffer.name;
+            isTransfer = true;
+          }
+
+          document.getElementById('totalBestOfferOutflow').textContent = fmtINR(recommendedOutflow);
+
+          const netEl = document.getElementById('totalNetSavings');
+          netEl.textContent = fmtINR(bestVal);
+          netEl.className = bestVal >= 0 ? 'text-good' : 'text-bad';
+
+          bestOfferAlert.style.display = 'block';
+          if (isTransfer) {
+            bestOfferAlert.className = 'alert success';
+            document.getElementById('bestOfferName').textContent = recommendationText;
+          } else {
+            bestOfferAlert.className = 'alert info';
+            document.getElementById('bestOfferName').textContent = 'Stay with current bank';
+          }
+          document.getElementById('bestOfferSavings').textContent = fmtINR(bestVal);
+
+          renderOffersTable(results, bestIdx);
+
+          const bestEl = document.getElementById('bestSavings');
+          if (results.length){
+            bestEl.textContent = fmtINR(bestVal);
+            bestEl.className = bestVal >= 0 ? 'text-good' : 'text-bad';
+          } else {
+            bestEl.textContent = '—';
+            bestEl.className = '';
+          }
+
+          const decision = document.createElement('span');
+          decision.className = 'pill ' + (bestVal > 0 ? 'good' : (bestVal < 0 ? 'bad' : 'warn'));
+          decision.textContent = bestVal > 0 ? 'Balance transfer recommended' : (bestVal < 0 ? 'Stay with current bank' : 'Break-even');
+          badges.appendChild(decision);
+
+          placeResultsInInputsSpot();
+          document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          toast('Balance transfer comparison ready');
+        } finally { setCalculating(false); }
+      });
+    }
+
+    function renderSummary(data){
+      const set = (id, val) => document.getElementById(id).textContent = val;
+      if (!data){ set('curEmi','—'); set('curInt','—'); set('curOut','—'); set('bestSavings','—'); return; }
+      set('curEmi', fmtINR(data.curEmi));
+      set('curInt', fmtINR(data.curInt));
+      set('curOut', fmtINR(data.curOut));
+    }
+
+    function renderOffersTable(rows, bestIdx = -1){
+      const tbody = document.querySelector('#offersTable tbody'); tbody.innerHTML = '';
+      if (!rows || !rows.length){
+        const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 11; td.className='hint'; td.textContent='No results yet. Add bank offers and click Compare Balance Transfers.'; tr.appendChild(td); tbody.appendChild(tr); return;
+      }
+      rows.forEach((r, i) => {
+        const tr = document.createElement('tr'); 
+        if (i === bestIdx) tr.classList.add('best');
+        
+        const offerNameCell = (i === bestIdx && r.savings > 0)
+          ? r.name + ' <span class="best-offer-badge">BEST OFFER</span>'
+          : r.name;
+
+        const amountClass = r.amountToCustomer > 0 ? 'amount-positive' : (r.amountToCustomer < 0 ? 'amount-negative' : '');
+        const saveClass = r.savings > 0 ? 'text-good' : (r.savings < 0 ? 'text-bad' : '');
+
+        tr.innerHTML = 
+          '<td>' + offerNameCell + '</td>' +
+          '<td>' + r.rate + '%</td>' +
+          '<td>' + r.monthsCalc + 'M</td>' +
+          '<td>' + fmtINR(r.principal) + '</td>' +
+          '<td class="' + amountClass + '">' + fmtINR(r.amountToCustomer) + '</td>' +
+          '<td>' + fmtINR(r.totalFees) + '</td>' +
+          '<td>' + fmtINR(r.newEmi) + '</td>' +
+          '<td>' + fmtINR(r.newInt) + '</td>' +
+          '<td>' + fmtINR(r.newOut) + '</td>' +
+          '<td class="' + saveClass + '">' + fmtINR(r.savings) + '</td>' +
+          '<td>' + (r.savings > 0 ? '✅ Transfer' : (r.savings < 0 ? '❌ Stay' : '➖ Tie')) + '</td>';
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ===== Action Bar (buttons) =====
+    function buildActionBar(){
+      const bar = document.createElement('div'); bar.className = 'actionbar';
+      bar.innerHTML = 
+        '<button class="btn primary" id="calcBtn" type="button">Compare Balance Transfers</button>' +
+        '<button class="btn" id="resetBtn" type="button">Reset</button>' +
+        '<button class="btn" id="exportBtn" type="button">Export CSV</button>' +
+        '<button class="btn" id="pdfBtn" type="button">Export PDF</button>';
+      bar.querySelector('#calcBtn').addEventListener('click', (e)=>{ e.preventDefault(); calc(); });
+      bar.querySelector('#resetBtn').addEventListener('click', (e)=>{ e.preventDefault(); resetAll(); });
+      bar.querySelector('#exportBtn').addEventListener('click', (e)=>{ e.preventDefault(); exportCSV(); });
+      bar.querySelector('#pdfBtn').addEventListener('click', (e)=>{ e.preventDefault(); exportPDF(); });
+      return bar;
+    }
+
+    function placeActionBar(){
+      let mount = document.getElementById('toolbar-mount-footer');
+      if (!mount){ const grid = document.querySelector('.grid'); mount = document.createElement('div'); mount.id = 'toolbar-mount-footer'; mount.className = 'footerbar'; if (grid) grid.appendChild(mount); }
+      if (!actionBar) actionBar = buildActionBar();
+      actionBar.classList.remove('sticky-bar'); if (!mount.contains(actionBar)) mount.appendChild(actionBar);
+      if (mount) mount.style.display = 'block'; if (!document.body.contains(actionBar)){ actionBar.classList.add('sticky-bar'); document.body.appendChild(actionBar); }
+    }
+
+    // ===== CSV Export =====
+    function exportCSV(){
+      const cur = readCurrent(); if (!offers.length){ alert('No bank offers to export.'); return; }
+      const { P, remN, curR, totalCurrentOutflow } = cur; if (!(P > 0 && remN > 0 && curR > 0)){ alert('Please fill current loan inputs first.'); return; }
+      const curEmi = Math.round(emi(P, curR, remN)); const curInt = totInterest(emi(P, curR, remN), P, remN);
+      const rows = offers.map(o => {
+        const n = o.months;
+        const totalFees = (o.feeVal||0)+(o.otherFees||0);
+        const newEmi = Math.round(emi(o.principal, o.rate, n));
+        const newInt = totInterest(emi(o.principal, o.rate, n), o.principal, n);
+        const newOut = o.principal + newInt + totalFees;
+        const savings = totalCurrentOutflow - newOut;
+        return { 
+          name:o.name, 
+          rate:o.rate, 
+          tenure:n, 
+          loanAmount:o.principal, 
+          amountToCustomer: o.amountToCustomer,
+          fees:totalFees, 
+          emi:newEmi, 
+          interest:newInt, 
+          outflow:newOut, 
+          savings 
+        };
+      });
+      let csv = 'Bank/Offer,Rate (%),Tenure (M),Loan Amount (₹),Amount to Customer (₹),Fees (₹),EMI (₹),Interest (₹),Total Outflow (₹),Net Savings (₹)\n';
+      rows.forEach(r => { 
+        csv += r.name + ',' + r.rate + ',' + r.tenure + ',' + r.loanAmount + ',' + r.amountToCustomer + ',' + r.fees.toFixed(2) + ',' + r.emi + ',' + r.interest.toFixed(2) + ',' + r.outflow.toFixed(2) + ',' + r.savings.toFixed(2) + '\n'; 
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'balance_transfer_comparison.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('CSV exported');
+    }
+
+    // ===== Reset =====
+    function resetAll(){
+      try {
+        ['originalPrincipal','amountPaid','remMonths','curRate'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+        offers = []; offerSeq = 1; renderOffersList(); renderOffersTable([]);
+        const badge = document.getElementById('resultBadges'); if(badge) badge.innerHTML = ''; renderSummary(null);
+        const bestOfferAlert = document.getElementById('bestOfferAlert'); bestOfferAlert.style.display = 'none';
+        ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+        document.getElementById('outstandingPrincipalDisplay').textContent = '₹0';
+        document.getElementById('currentOutflowDisplay').textContent = '₹0';
+        document.getElementById('amountToCustomer').textContent = '₹0';
+        document.getElementById('amountToCustomer').className = 'amount-display';
+        document.getElementById('totalCurrentOutflow').textContent = '₹0';
+        document.getElementById('totalBestOfferOutflow').textContent = '₹0';
+        const netEl = document.getElementById('totalNetSavings'); netEl.textContent = '₹0'; netEl.className = '';
+        const bestEl = document.getElementById('bestSavings'); bestEl.textContent = '—'; bestEl.className = '';
+        restoreInputs();
+        const tbody = document.querySelector('#offersTable tbody');
+        if (tbody) {
+          tbody.innerHTML = '';
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 11; td.className = 'hint';
+          td.textContent = 'No results yet. Add bank offers and click Compare Balance Transfers.';
+          tr.appendChild(td); tbody.appendChild(tr);
+        }
+        const errBox = document.getElementById('inputErrors'); if (errBox) { errBox.style.display='none'; errBox.innerHTML=''; }
+        window.scrollTo({ top: 0, behavior: 'smooth' }); placeActionBar();
+        toast('Reset complete');
+      } catch(err){ console.error('Reset failed', err); alert('Reset failed: ' + err.message); }
+    }
+
+    // ===== Unit checks (math only) =====
+    (function unitChecks(){
+      try {
+        const close = (a,b,eps=1e-2) => Math.abs(a-b) <= eps;
+        // Baselines
+        const t1 = Math.round(emi(1000000, 10, 120)); console.assert(close(t1, 13215), 'EMI baseline failed', t1);
+        const e2 = emi(500000, 12, 60); const ti2 = totInterest(e2, 500000, 60); console.assert(ti2 > 0 && isFinite(ti2), 'Interest consistency failed');
+        const e3 = emi(0, 10, 12); const ti3 = totInterest(e3, 0, 12); console.assert(e3 === 0 && ti3 === 0, 'Zero principal test failed');
+        const raw = emi(750000, 9.5, 84); const shown = Math.round(raw); console.assert(Number.isInteger(shown) && Math.abs(shown - raw) < 1, 'Rounding test failed');
+        const principal = 1200000; const out60 = principal + totInterest(emi(principal, 9.5, 60), principal, 60); const out84 = principal + totInterest(emi(principal, 9.5, 84), principal, 84); console.assert(Math.abs(out60 - out84) > 1, 'Tenure comparison test failed');
+        { const P=500000, rem=60; const curE=emi(P, 9, rem); const curI=totInterest(curE,P,rem); const curOut=P+curI; const newE=emi(P,11,rem); const newI=totInterest(newE,P,rem); const newOut=P+newI; console.assert((curOut - newOut) <= 0, 'Savings sign check failed'); }
+        console.log('[BT Calc] Unit checks passed');
+      } catch (err) { console.warn('[BT Calc] Unit checks error:', err); }
+    })();
+
+    // ===== Init =====
+    (function init(){
+      actionBar = buildActionBar(); placeActionBar();
+
+      const addBtn = document.getElementById('addOfferBtn'); if (addBtn) addBtn.addEventListener('click', addOffer);
+
+      const originalPrincipalInput = document.getElementById('originalPrincipal');
+      const offerPrincipalInput = document.getElementById('offerPrincipal');
+      if (originalPrincipalInput && offerPrincipalInput) {
+        originalPrincipalInput.addEventListener('input', () => {
+          updateCurrentLoan();
+          const currentData = calculateCurrentLoan();
+          if (currentData.outstandingPrincipal > 0 && (!offerPrincipalInput.value || offerPrincipalInput.value === '')) {
+            offerPrincipalInput.value = currentData.outstandingPrincipal;
+            updateAmountToCustomer();
+          }
+        });
+      }
+
+      ['originalPrincipal', 'amountPaid', 'remMonths', 'curRate', 'offerPrincipal', 'offerFeeVal', 'offerOtherFees'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateCurrentLoan);
+      });
+
+      const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.addEventListener('click', ()=>{ restoreInputs(); placeActionBar(); window.scrollTo({ top:0, behavior:'smooth' }); });
+      const printBtn = document.getElementById('printBtn'); if (printBtn) printBtn.addEventListener('click', exportPDF);
+
+      document.addEventListener('keydown', (e)=>{ if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); calc(); } });
+      ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id=>{ const el = document.getElementById(id); if (el) el.addEventListener('keydown', (e)=>{ if (e.key === 'Enter'){ e.preventDefault(); addOffer(); }}); });
+    })();
+  </script>
+</body>
+</html>
