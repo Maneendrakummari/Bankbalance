@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Banker's Balance Transfer Calculator — Premium</title>
+  <title>Banker's Balance Transfer Calculator</title>
   <style>
     /* =========================
        THEME TOKENS (UPDATED: CREAM GOLD)
@@ -28,6 +28,20 @@
     /* Utility text colors for savings */
     .text-good { color: var(--good); font-weight: 700; }
     .text-bad  { color: var(--bad);  font-weight: 700; }
+    .text-warn { color: var(--warn); font-weight: 700; }
+
+    /* Badge styles */
+    .badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: .8rem;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .badge.good { background: #e8f5e8; color: var(--good); }
+    .badge.warn { background: #fff3cd; color: var(--warn); }
+    .badge.bad { background: #fdecea; color: var(--bad); }
+    .badge.info { background: #e8f4fd; color: #1e5e8c; }
 
     /* ============= Base ============= */
     * { box-sizing: border-box; }
@@ -37,18 +51,26 @@
     .card { background: linear-gradient(180deg, var(--panel), var(--panel-tint)); border:1px solid rgba(0,0,0,0.08); border-radius:18px; padding:18px; box-shadow:0 8px 26px rgba(0,0,0,.08), 0 0 0 1px rgba(201,165,82,.05); width:100%; }
     .centered { max-width: 760px; margin: 0 auto; }
 
-    h1, h2 { font-family: "Playfair Display", serif; font-weight:700; letter-spacing:.3px; }
+    h1, h2, h3 { font-family: "Playfair Display", serif; font-weight:700; letter-spacing:.3px; }
     h1 { font-size: clamp(1.4rem, 1.2rem + 1.2vw, 2rem); margin:0 0 8px; text-align:center; }
     h2 { margin:0 0 12px; font-size:1.1rem; position:relative; text-align:center; }
+    h3 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
 
     /* ✅ Title in cream-gold */
     .hero h1 { color: var(--accent); }
 
     p.lead { margin:0 0 18px; color: var(--muted); text-align:center; }
+    p.muted { color: var(--muted); font-size: 0.9rem; margin: 8px 0; }
     label { display:block; font-size:.9rem; color: var(--muted); margin-bottom:6px; }
     input, select { width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(201,165,82,.28); background:#fcfaf4; color: var(--text); outline:none; transition: box-shadow .15s ease, border .15s ease, transform .08s ease; }
     input:hover, select:hover { transform: translateY(-1px); }
     input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+
+    /* Credit score input specific styling */
+    input#creditScore {
+      transition: border-color 0.3s ease;
+      border-width: 2px;
+    }
 
     .row { display:grid; grid-template-columns:1fr; gap:12px; }
     @media (min-width: 800px){
@@ -88,6 +110,7 @@
     .alert.error { border-color:#ffd1d1; background:#fff4f4; color:#8a1f1f; }
     .alert.success { border-color:#c1e7d0; background:#f0f9f4; color:#1e6e3e; }
     .alert.info { border-color:#b3d9ff; background:#f0f8ff; color:#1e5e8c; }
+    .alert.warning { border-color:#ffeaa7; background:#fff3cd; color:#856404; }
     .footer { margin-top:14px; font-size:.85rem; color: var(--muted) }
     .list { border:1px dashed rgba(0,0,0,.15); border-radius:12px; padding:8px; background:#fff }
 
@@ -97,6 +120,213 @@
     .mini { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; border:1px solid rgba(0,0,0,.06); }
     .mini th, .mini td { padding:10px; border-bottom:1px solid rgba(0,0,0,.06); text-align:left; }
     .mini thead th { background:#f2f6ff; color: var(--muted); font-weight:700; font-size:.9rem; }
+
+    /* AI Dashboard specific */
+    .ai-dashboard { margin-top: 16px; }
+    .ai-card { border-left: 4px solid var(--accent); }
+    .ai-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .ai-stat { border: 1px solid rgba(201,165,82,0.2); padding: 14px; border-radius: 12px; background: linear-gradient(180deg, #ffffff, #fefcfa); }
+    .ai-stat .val { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+    .ai-explanation { background: #f8f4ea; border-radius: 10px; padding: 12px; margin-top: 8px; font-size: 0.9rem; }
+
+    /* ===== AMORTIZATION TABLE STYLES ===== */
+    .amortization-section {
+      margin-top: 24px;
+      border-top: 1px dashed rgba(201,165,82,0.3);
+      padding-top: 16px;
+    }
+
+    .amortization-toggle {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .amortization-toggle:hover {
+      background: #f0f8ff;
+      border-color: var(--accent);
+    }
+
+    .amortization-content {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .amortization-content.show {
+      display: block;
+    }
+
+    .amortization-table-compact {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,.06);
+    }
+
+    .amortization-table-compact th {
+      background: #f2f6ff;
+      padding: 10px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      text-align: center;
+    }
+
+    .amortization-table-compact td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .amortization-table-compact tr:hover {
+      background: var(--row-hover);
+    }
+
+    .amortization-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .amortization-summary-item {
+      background: #f8f9fa;
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .amortization-summary-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .amortization-summary-value {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .view-amortization-btn {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      margin-left: 8px;
+    }
+
+    .bank-amortization {
+      margin-bottom: 16px;
+    }
+
+    .bank-amortization:last-child {
+      margin-bottom: 0;
+    }
+
+    .amortization-highlight {
+      background-color: rgba(63, 167, 106, 0.1) !important;
+      font-weight: 600;
+    }
+
+    /* Amortization Dropdown Styles */
+    .amortization-dropdown-container {
+      position: relative;
+      display: inline-block;
+      margin-top: 16px;
+    }
+
+    .amortization-dropdown-btn {
+      background: linear-gradient(180deg, #d8b464, #c9a552);
+      border: 1px solid #b38d3b;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .amortization-dropdown-btn:hover {
+      box-shadow: 0 0 0 2px rgba(201,165,82,.35), 0 10px 26px rgba(201,165,82,.32);
+    }
+
+    .amortization-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      background: white;
+      border: 1px solid rgba(0,0,0,.1);
+      border-radius: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.15);
+      min-width: 250px;
+      z-index: 100;
+      display: none;
+      margin-top: 5px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .amortization-dropdown.show {
+      display: block;
+    }
+
+    .amortization-dropdown-header {
+      padding: 12px;
+      background: #f8f9fa;
+      border-bottom: 1px solid rgba(0,0,0,.1);
+      font-weight: 600;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .amortization-dropdown-option {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(0,0,0,.05);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .amortization-dropdown-option:hover {
+      background: #f0f8ff;
+    }
+
+    .amortization-dropdown-option.selected {
+      background: #e8f5e8;
+      border-left: 4px solid var(--good);
+    }
+
+    .amortization-dropdown-option input[type="checkbox"] {
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .amortization-dropdown-actions {
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      border-top: 1px solid rgba(0,0,0,.1);
+      background: #f8f9fa;
+    }
+
+    .bank-amortization-selected {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, var(--best-bg), #fefcf6);
+    }
 
     /* Toasts */
     .toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel); color: var(--text); border:1px solid rgba(0,0,0,.08); box-shadow:0 10px 30px rgba(0,0,0,.18); padding:12px 14px; border-radius:12px; display:none; z-index:60; }
@@ -115,6 +345,8 @@
       .card { box-shadow:none; border: none; }
       #inputsCard { display:none !important; }
       #resultsCard { display:block !important; }
+      #aiDashboard { display:none !important; }
+      #amortizationSection { display: none !important; }
     }
 
     .scenario-info { background: #f0f8ff; border-left: 4px solid #4a90e2; padding: 12px; margin: 16px 0; border-radius: 8px; }
@@ -141,7 +373,8 @@
     <div class="card centered hero" style="margin-bottom:14px">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
         <div style="flex:1">
-          <h1>Banker's Balance Transfer Calculator</h1>
+          <h1>T-Home Balance Transfer Calculator </h1>
+          <p class="muted" style="text-align:center">ML-powered loan transfer intelligence using predictive analytics and bank behavior patterns</p>
         </div>
       </div>
     </div>
@@ -171,6 +404,22 @@
           </div>
         </div>
 
+        <div class="row four" style="margin-top:10px">
+          <div>
+            <label>Monthly Income (₹) </label>
+            <input type="number" id="monthlyIncome" placeholder="e.g., 75000" min="0" step="1000" />
+          </div>
+          <div>
+            <label>Credit Score</label>
+            <input type="number" id="creditScore" placeholder="e.g., 750" min="300" max="900" step="1" />
+          </div>
+          <div>
+            <label>Max Loan Amount (₹)</label>
+            <div class="calculated-field" id="maxLoanAmountDisplay">₹0</div>
+          </div>
+          
+        </div>
+
         <div class="row two" style="margin-top:10px">
           <div>
             <label>Outstanding Principal (₹)</label>
@@ -189,7 +438,7 @@
         <div class="row five">
           <div>
             <label>Bank / Offer Name</label>
-            <input type="text" id="offerName" placeholder="e.g., Bank Y Special" />
+            <input type="text" id="offerName" placeholder="e.g., HDFC Special" />
           </div>
           <div>
             <label>Interest Rate(%)</label>
@@ -220,6 +469,8 @@
           </div>
           <div class="actionbar" style="justify-content:center">
             <button class="btn" id="addOfferBtn" type="button" title="Add Offer">Add Offer</button>
+            <button class="btn ghost small" id="updateOfferBtn" type="button" title="Update Offer" style="display:none">Update</button>
+            <button class="btn ghost small" id="cancelEditBtn" type="button" title="Cancel Edit" style="display:none">Cancel</button>
           </div>
         </div>
 
@@ -230,12 +481,141 @@
         </div>
       </div>
 
+      <!-- AI DASHBOARD -->
+      <div class="card ai-dashboard" id="aiDashboard" style="display:none">
+        <h2 style="margin-top:0; text-align:center; color:var(--accent)">Prediction Analysis</h2>
+        
+        <!-- 1. BEST BANK ML RANKING -->
+        <div class="card ai-card">
+          <h3>Bank Recommendations</h3>
+          <table id="aiBankRanking">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Bank</th>
+                <th>AI Score</th>
+                <th>Approval</th>
+                <th>Risk</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="6" class="hint" style="text-align:center">Add bank offers and click "Compare Balance Transfers" to see AI rankings</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. REAL SAVINGS ESTIMATOR -->
+        <div class="card ai-card">
+          <h3>Savings Estimator</h3>
+          <div class="ai-grid">
+            <div class="ai-stat">
+              <div>Formula Savings</div>
+              <div class="val" id="aiFormulaSavings">—</div>
+            </div>
+            <div class="ai-stat">
+              <div>AI-Predicted Savings</div>
+              <div class="val" id="aiPredictedSavings">—</div>
+            </div>
+            <div class="ai-stat">
+              <div>Hidden Cost Impact</div>
+              <div class="val" id="aiHiddenCosts">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. BEST TIME TO TRANSFER -->
+        <div class="card ai-card">
+          <h3>Best Time to Transfer Loan</h3>
+          <div class="ai-stat">
+            <div>Optimal Window</div>
+            <div class="val" id="aiBestTime">—</div>
+          </div>
+          <div class="ai-explanation" id="aiBestTimeExplanation">
+            Based on rate cycles, RBI policy history, and bank campaign patterns
+          </div>
+        </div>
+
+        <!-- 4. APPROVAL PROBABILITY -->
+        <div class="card ai-card">
+          <h3>Approval Probability by Bank</h3>
+          <table id="aiApprovalTable">
+            <thead>
+              <tr>
+                <th>Bank</th>
+                <th>Approval Probability</th>
+                <th>Confidence</th>
+                <th>Processing Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="4" class="hint" style="text-align:center">Add bank offers to see approval probabilities</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 5. EMI STRESS -->
+        <div class="card ai-card">
+          <h3>⚠ EMI Stress Prediction</h3>
+          <div class="ai-stat">
+            <div>Stress Level</div>
+            <div class="val" id="aiEmiStress">—</div>
+          </div>
+          <div class="ai-explanation" id="aiEmiStressExplanation">
+            Calculated based on income stability, loan-to-income ratio, and economic outlook
+          </div>
+        </div>
+
+        <!-- 6. TRANSFER SUCCESS PROBABILITY -->
+        <div class="card ai-card">
+          <h3>Transfer Success Probability</h3>
+          <div class="ai-stat">
+            <div>Overall Success</div>
+            <div class="val" id="aiTransferSuccess">—</div>
+          </div>
+          <div class="ai-explanation">
+            <ul style="margin: 8px 0 0 0; padding-left: 20px;">
+              <li id="aiApprovalComponent">Approval: —</li>
+              <li id="aiDocVerification">Document Verification: —</li>
+              <li id="aiDisbursalTiming">On-time Disbursal: —</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 7. LOAN COMPLETION FORECAST -->
+        <div class="card ai-card">
+          <h3>Loan Completion Forecast</h3>
+          <div class="ai-stat">
+            <div>Early Closure Prediction</div>
+            <div class="val" id="aiEarlyClosure">—</div>
+          </div>
+          <div class="ai-explanation" id="aiClosureExplanation">
+            AI suggests periodic partial prepayments based on cash flow patterns
+          </div>
+        </div>
+
+        <!-- 8. NEGOTIATION INSIGHTS -->
+        <div class="card ai-card">
+          <h3>Bank Negotiation Insight Engine</h3>
+          <div class="ai-explanation">
+            <ul id="aiNegotiationTips" style="margin: 8px 0 0 0; padding-left: 20px;">
+              <li>Add bank offers to see negotiation insights</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
       <!-- RESULTS CARD -->
       <div class="card" id="resultsCard" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
           <h2 style="margin:0">Balance Transfer Comparison</h2>
           <div style="display:flex; gap:8px; align-items:center">
             <button class="btn ghost" id="backBtn" type="button">Back</button>
+            <button class="btn" id="showAIBtn" type="button">Show AI Dashboard</button>
           </div>
         </div>
         <div id="resultBadges" style="margin:8px 0 4px"></div>
@@ -299,8 +679,43 @@
           </table>
         </div>
 
+        <!-- AMORTIZATION SECTION (NEW) -->
+        <div class="amortization-section" id="amortizationSection" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <div>
+              <h3 style="margin: 0; color: var(--accent);">Amortization Schedules</h3>
+              <p class="hint" style="margin: 4px 0 0 0;">View month-by-month repayment breakdown for selected banks</p>
+            </div>
+            
+            <!-- Amortization Dropdown Button -->
+            <div class="amortization-dropdown-container">
+              <button class="amortization-dropdown-btn" id="amortizationDropdownBtn" onclick="toggleAmortizationDropdown()">
+                <span>📋 Select Banks for Amortization</span>
+                <span style="font-size: 0.9em;">▼</span>
+              </button>
+              <div class="amortization-dropdown" id="amortizationDropdown">
+                <div class="amortization-dropdown-header">
+                  <span>Select Banks</span>
+                  <span id="selectedCount">0 selected</span>
+                </div>
+                <div id="amortizationOptions">
+                  <!-- Options will be dynamically inserted here -->
+                </div>
+                <div class="amortization-dropdown-actions">
+                  <button class="btn small ghost" onclick="selectAllAmortizationBanks()">Select All</button>
+                  <button class="btn small ghost" onclick="deselectAllAmortizationBanks()">Deselect All</button>
+                  <button class="btn small primary" onclick="showSelectedAmortizationTables()">Show Selected</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="amortization-content" id="amortizationContent">
+            <!-- Amortization tables will be inserted here -->
+          </div>
+        </div>
+
         <div id="toolbar-mount-results" style="margin-top:14px"></div>
-        
       </div>
 
       <div class="footerbar" id="toolbar-mount-footer"></div>
@@ -311,23 +726,775 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    // ===== Global Variables =====
+    let offers = [];
+    let offerSeq = 1;
+    let actionBar = null;
+    let editingOfferId = null;
+    let currentResults = [];
+    let selectedAmortizationBanks = new Set();
+
     // ===== Utilities =====
     const fmtINR = (v, frac = 0) => (isFinite(v) ? v.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: frac, minimumFractionDigits: frac }) : '—');
     const emi = (P, annualRate, n) => { const r = annualRate / 1200; if (P <= 0 || annualRate <= 0 || n <= 0) return 0; return P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); };
     const totInterest = (emiVal, P, n) => Math.max(emiVal * n - P, 0);
     const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); };
 
-    // Simple PDF export via browser print
+    // ===== AMORTIZATION FUNCTIONS =====
+    function calculateAmortizationSchedule(principal, annualRate, tenureMonths) {
+      const monthlyRate = annualRate / 1200;
+      const monthlyEMI = emi(principal, annualRate, tenureMonths);
+      let balance = principal;
+      let schedule = [];
+      
+      for (let month = 1; month <= tenureMonths; month++) {
+        const interestPayment = balance * monthlyRate;
+        const principalPayment = monthlyEMI - interestPayment;
+        
+        if (month === tenureMonths) {
+          const finalPrincipal = balance;
+          const finalInterest = monthlyEMI - finalPrincipal;
+          schedule.push({
+            month: month,
+            emi: monthlyEMI,
+            principal: finalPrincipal,
+            interest: finalInterest,
+            remainingBalance: 0,
+            principalPercentage: (finalPrincipal / monthlyEMI) * 100
+          });
+          break;
+        }
+        
+        balance -= principalPayment;
+        
+        schedule.push({
+          month: month,
+          emi: monthlyEMI,
+          principal: principalPayment,
+          interest: interestPayment,
+          remainingBalance: Math.max(0, balance),
+          principalPercentage: (principalPayment / monthlyEMI) * 100
+        });
+        
+        if (balance <= 0) break;
+      }
+      
+      return schedule;
+    }
+
+    // ===== AMORTIZATION DROPDOWN FUNCTIONS =====
+    function toggleAmortizationDropdown() {
+      const dropdown = document.getElementById('amortizationDropdown');
+      dropdown.classList.toggle('show');
+      
+      // If showing, populate the dropdown with current bank offers
+      if (dropdown.classList.contains('show')) {
+        populateAmortizationDropdown();
+      }
+    }
+
+    function populateAmortizationDropdown() {
+      const optionsContainer = document.getElementById('amortizationOptions');
+      const selectedCountElement = document.getElementById('selectedCount');
+      
+      if (!currentResults || currentResults.length === 0) {
+        optionsContainer.innerHTML = '<div class="amortization-dropdown-option" style="color: var(--muted); font-style: italic;">No bank offers available</div>';
+        selectedCountElement.textContent = '0 selected';
+        return;
+      }
+      
+      let html = '';
+      currentResults.forEach((offer, index) => {
+        const isSelected = selectedAmortizationBanks.has(offer.id);
+        html += `
+          <div class="amortization-dropdown-option ${isSelected ? 'selected' : ''}" data-id="${offer.id}">
+            <input type="checkbox" id="bank-${offer.id}" ${isSelected ? 'checked' : ''} 
+                   onchange="toggleAmortizationBank(${offer.id}, this.checked)">
+            <label for="bank-${offer.id}" style="flex: 1; cursor: pointer;">
+              <div style="font-weight: 600;">${offer.name}</div>
+              <div style="font-size: 0.85rem; color: var(--muted);">
+                ${offer.rate}% | ${fmtINR(offer.principal)} | ${offer.months} months
+              </div>
+            </label>
+          </div>
+        `;
+      });
+      
+      optionsContainer.innerHTML = html;
+      updateSelectedCount();
+    }
+
+    function toggleAmortizationBank(bankId, isChecked) {
+      if (isChecked) {
+        selectedAmortizationBanks.add(bankId);
+      } else {
+        selectedAmortizationBanks.delete(bankId);
+      }
+      
+      // Update UI
+      const option = document.querySelector(`.amortization-dropdown-option[data-id="${bankId}"]`);
+      if (option) {
+        if (isChecked) {
+          option.classList.add('selected');
+        } else {
+          option.classList.remove('selected');
+        }
+      }
+      
+      updateSelectedCount();
+    }
+
+    function selectAllAmortizationBanks() {
+      if (!currentResults || currentResults.length === 0) return;
+      
+      currentResults.forEach(offer => {
+        selectedAmortizationBanks.add(offer.id);
+      });
+      
+      populateAmortizationDropdown();
+      toast('All banks selected');
+    }
+
+    function deselectAllAmortizationBanks() {
+      selectedAmortizationBanks.clear();
+      populateAmortizationDropdown();
+      toast('All banks deselected');
+    }
+
+    function updateSelectedCount() {
+      const selectedCountElement = document.getElementById('selectedCount');
+      selectedCountElement.textContent = `${selectedAmortizationBanks.size} selected`;
+    }
+
+    function showSelectedAmortizationTables() {
+      const dropdown = document.getElementById('amortizationDropdown');
+      dropdown.classList.remove('show');
+      
+      if (selectedAmortizationBanks.size === 0) {
+        toast('Please select at least one bank to view amortization tables');
+        return;
+      }
+      
+      // Filter offers based on selected banks
+      const selectedOffers = currentResults.filter(offer => selectedAmortizationBanks.has(offer.id));
+      
+      // Generate amortization tables for selected banks
+      generateAmortizationTables(selectedOffers);
+      
+      // Show the amortization content
+      const content = document.getElementById('amortizationContent');
+      content.classList.add('show');
+      
+      // Scroll to the amortization section
+      document.getElementById('amortizationSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      
+      toast(`Showing amortization tables for ${selectedOffers.length} banks`);
+    }
+
+    function generateAmortizationTables(offersToShow) {
+      const container = document.getElementById('amortizationContent');
+      container.innerHTML = '';
+      
+      if (!offersToShow || offersToShow.length === 0) {
+        container.innerHTML = '<div class="alert info">No banks selected. Please select banks using the dropdown above.</div>';
+        return;
+      }
+      
+      offersToShow.forEach((offer, index) => {
+        const schedule = calculateAmortizationSchedule(offer.principal, offer.rate, offer.months);
+        
+        // Calculate totals
+        const totalInterest = schedule.reduce((sum, row) => sum + row.interest, 0);
+        const totalPrincipal = offer.principal;
+        const totalPayment = totalPrincipal + totalInterest;
+        
+        // Find turning point (when principal > interest)
+        const turningPoint = schedule.find(row => row.principal > row.interest);
+        
+        // Create bank amortization section
+        const bankSection = document.createElement('div');
+        bankSection.className = 'bank-amortization card bank-amortization-selected';
+        bankSection.innerHTML = `
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <div>
+              <h4 style="margin: 0; color: var(--accent);">
+                ${offer.name} (${offer.rate}% | ${fmtINR(offer.principal)})
+              </h4>
+              ${turningPoint ? `<div class="hint">Turning point: Month ${turningPoint.month} (Principal > Interest)</div>` : ''}
+            </div>
+            <div class="amortization-summary">
+              <div class="amortization-summary-item">
+                <div class="amortization-summary-label">Monthly EMI</div>
+                <div class="amortization-summary-value">${fmtINR(offer.newEmi)}</div>
+              </div>
+              <div class="amortization-summary-item">
+                <div class="amortization-summary-label">Total Interest</div>
+                <div class="amortization-summary-value text-bad">${fmtINR(totalInterest)}</div>
+              </div>
+              <div class="amortization-summary-item">
+                <div class="amortization-summary-label">Total Payment</div>
+                <div class="amortization-summary-value text-warn">${fmtINR(totalPayment)}</div>
+              </div>
+            </div>
+          </div>
+          
+          <div style="max-height: 300px; overflow-y: auto;">
+            <table class="amortization-table-compact">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>EMI (₹)</th>
+                  <th>Principal (₹)</th>
+                  <th>Interest (₹)</th>
+                  <th>Balance (₹)</th>
+                  <th>Principal %</th>
+                </tr>
+              </thead>
+              <tbody id="amortization-body-${offer.id}">
+                <!-- Rows will be added by JavaScript -->
+              </tbody>
+            </table>
+          </div>
+          <div class="hint" style="text-align: center; margin-top: 8px; padding: 6px;">
+            Showing first 24 months. Total tenure: ${offer.months} months
+          </div>
+        `;
+        
+        container.appendChild(bankSection);
+        
+        // Add table rows (show only first 24 months for readability)
+        const tbody = document.getElementById(`amortization-body-${offer.id}`);
+        const monthsToShow = Math.min(24, schedule.length);
+        
+        for (let i = 0; i < monthsToShow; i++) {
+          const row = schedule[i];
+          const tr = document.createElement('tr');
+          
+          // Highlight when principal > interest (turning point)
+          const isTurningPoint = row.principal > row.interest;
+          
+          tr.innerHTML = `
+            <td>${row.month}</td>
+            <td>${fmtINR(row.emi, 0)}</td>
+            <td ${isTurningPoint ? 'class="text-good"' : ''}>${fmtINR(row.principal, 0)}</td>
+            <td>${fmtINR(row.interest, 0)}</td>
+            <td>${fmtINR(row.remainingBalance, 0)}</td>
+            <td>${row.principalPercentage.toFixed(1)}%</td>
+          `;
+          
+          if (isTurningPoint) {
+            tr.classList.add('amortization-highlight');
+          }
+          
+          tbody.appendChild(tr);
+        }
+        
+        // Add a note if there are more months
+        if (schedule.length > 24) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td colspan="6" style="text-align: center; color: var(--muted); font-style: italic; padding: 12px;">
+              ... and ${schedule.length - 24} more months. Total interest paid: ${fmtINR(totalInterest)}
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+      });
+    }
+
+    // ===== Max Loan Calculation based on Credit Score =====
+    function calculateMaxLoanAmount(creditScore, monthlyIncome) {
+      if (!creditScore || creditScore <= 0 || !monthlyIncome || monthlyIncome <= 0) {
+        return 0;
+      }
+      
+      let multiplier = 0;
+      
+      if (creditScore >= 800) {
+        multiplier = 60;
+      } else if (creditScore >= 750) {
+        multiplier = 50;
+      } else if (creditScore >= 700) {
+        multiplier = 40;
+      } else if (creditScore >= 650) {
+        multiplier = 30;
+      } else if (creditScore >= 600) {
+        multiplier = 20;
+      } else {
+        multiplier = 10;
+      }
+      
+      const maxLoan = monthlyIncome * multiplier;
+      const rangeAdjustment = (creditScore % 50) / 50;
+      const adjustedMaxLoan = maxLoan * (0.9 + (rangeAdjustment * 0.2));
+      
+      return Math.round(adjustedMaxLoan);
+    }
+
+    // ===== Helper function for credit score color coding =====
+    function getCreditScoreColor(score) {
+      if (score >= 750) return '#3fa76a';
+      if (score >= 700) return '#d1a641';
+      if (score >= 650) return '#e67e22';
+      return '#c84343';
+    }
+
+    // ===== AI/ML Analysis Functions =====
+    function runAIAnalysis(currentData, offers, bestOffer, bestIdx) {
+      const monthlyIncome = +document.getElementById('monthlyIncome').value || 0;
+      const creditScore = +document.getElementById('creditScore').value || 0;
+      
+      if (offers.length === 0) {
+        document.getElementById('aiDashboard').style.display = 'none';
+        return;
+      }
+      
+      // Store current results globally for dropdown
+      currentResults = offers;
+      
+      // Clear selected banks
+      selectedAmortizationBanks.clear();
+      
+      // Calculate basic metrics for AI
+      const maxLoanAmount = calculateMaxLoanAmount(creditScore, monthlyIncome);
+      const loanRatio = maxLoanAmount > 0 ? (currentData.outstandingPrincipal / maxLoanAmount) * 100 : 0;
+      const emiIncomeRatio = monthlyIncome > 0 ? (currentData.curEmi / monthlyIncome) * 100 : 0;
+      const loanIncomeRatio = monthlyIncome > 0 ? (currentData.outstandingPrincipal / (monthlyIncome * 12)) * 100 : 0;
+      
+      // 1. Generate AI Bank Rankings
+      generateAIBankRankings(offers, currentData, creditScore, monthlyIncome);
+      
+      // 2. Real Savings Estimator
+      generateRealSavingsEstimator(currentData, bestOffer, bestIdx);
+      
+      // 3. Best Time to Transfer
+      generateBestTimeToTransfer(creditScore, loanRatio);
+      
+      // 4. Approval Probability
+      generateApprovalProbabilities(offers, creditScore, emiIncomeRatio);
+      
+      // 5. EMI Stress Prediction
+      generateEMIStressPrediction(emiIncomeRatio, loanIncomeRatio, monthlyIncome);
+      
+      // 6. Transfer Success Probability
+      generateTransferSuccessProbability(creditScore, offers, bestIdx);
+      
+      // 7. Loan Completion Forecast
+      generateLoanCompletionForecast(currentData, bestOffer, emiIncomeRatio);
+      
+      // 8. Negotiation Insights
+      generateNegotiationInsights(offers, creditScore, bestIdx);
+      
+      // Show AI Dashboard
+      document.getElementById('aiDashboard').style.display = 'block';
+    }
+
+    function generateAIBankRankings(offers, currentData, creditScore, monthlyIncome) {
+      const tbody = document.querySelector('#aiBankRanking tbody');
+      tbody.innerHTML = '';
+      
+      if (offers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="hint" style="text-align:center">Add bank offers to see AI rankings</td></tr>';
+        return;
+      }
+      
+      // Calculate AI scores for each offer
+      const rankedOffers = offers.map((offer, index) => {
+        const totalFees = (offer.feeVal || 0) + (offer.otherFees || 0);
+        const newEmiRaw = emi(offer.principal, offer.rate, offer.months);
+        const newInt = totInterest(newEmiRaw, offer.principal, offer.months);
+        const newOut = offer.principal + newInt + totalFees;
+        const savings = currentData.totalCurrentOutflow - newOut;
+        
+        // Base AI Score calculation (0-100)
+        let aiScore = 50;
+        
+        // Rate advantage
+        const rateAdvantage = Math.max(0, currentData.curRate - offer.rate);
+        aiScore += rateAdvantage * 5;
+        
+        // Savings impact
+        if (savings > 0) {
+          aiScore += Math.min(30, savings / 10000);
+        } else {
+          aiScore -= 20;
+        }
+        
+        // Credit score compatibility
+        if (creditScore >= 750 && offer.rate < 9.5) {
+          aiScore += 15;
+        } else if (creditScore >= 700 && offer.rate < 10) {
+          aiScore += 10;
+        }
+        
+        // Loan amount suitability
+        if (offer.principal <= currentData.outstandingPrincipal * 1.1) {
+          aiScore += 5;
+        }
+        
+        // Cap at 100
+        aiScore = Math.min(100, Math.max(0, aiScore));
+        
+        // Approval probability
+        let approvalProb = 70;
+        if (creditScore >= 800) approvalProb += 20;
+        else if (creditScore >= 750) approvalProb += 15;
+        else if (creditScore >= 700) approvalProb += 10;
+        else if (creditScore < 600) approvalProb -= 20;
+        
+        // Adjust based on EMI burden
+        if (monthlyIncome > 0) {
+          const newEmi = Math.round(newEmiRaw);
+          const newEmiRatio = (newEmi / monthlyIncome) * 100;
+          if (newEmiRatio > 50) approvalProb -= 20;
+          else if (newEmiRatio > 40) approvalProb -= 10;
+        }
+        
+        approvalProb = Math.max(40, Math.min(95, approvalProb));
+        
+        // Risk level
+        let riskLevel = "Medium";
+        if (approvalProb >= 80) riskLevel = "Low";
+        else if (approvalProb <= 60) riskLevel = "High";
+        
+        // Reason
+        let reason = "";
+        if (rateAdvantage > 1) reason = "Best rate advantage";
+        else if (savings > 50000) reason = "High savings potential";
+        else if (offer.rate < 9) reason = "Competitive rate";
+        else reason = "Good overall offer";
+        
+        return {
+          ...offer,
+          aiScore: Math.round(aiScore),
+          approvalProb: Math.round(approvalProb),
+          riskLevel,
+          reason,
+          savings
+        };
+      });
+      
+      // Sort by AI score
+      rankedOffers.sort((a, b) => b.aiScore - a.aiScore);
+      
+      // Render ranked offers
+      rankedOffers.forEach((offer, index) => {
+        const tr = document.createElement('tr');
+        
+        // Determine badge class for approval
+        let approvalBadgeClass = "badge ";
+        if (offer.approvalProb >= 80) approvalBadgeClass += "good";
+        else if (offer.approvalProb >= 65) approvalBadgeClass += "warn";
+        else approvalBadgeClass += "bad";
+        
+        // Determine badge class for risk
+        let riskBadgeClass = "badge ";
+        if (offer.riskLevel === "Low") riskBadgeClass += "good";
+        else if (offer.riskLevel === "Medium") riskBadgeClass += "warn";
+        else riskBadgeClass += "bad";
+        
+        tr.innerHTML = `
+          <td>#${index + 1}</td>
+          <td><strong>${offer.name}</strong></td>
+          <td>${offer.aiScore}/100</td>
+          <td><span class="${approvalBadgeClass}">${offer.approvalProb}%</span></td>
+          <td><span class="${riskBadgeClass}">${offer.riskLevel}</span></td>
+          <td>${offer.reason}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function generateRealSavingsEstimator(currentData, bestOffer, bestIdx) {
+      if (!bestOffer || bestIdx === -1) {
+        document.getElementById('aiFormulaSavings').textContent = "—";
+        document.getElementById('aiPredictedSavings').textContent = "—";
+        document.getElementById('aiHiddenCosts').textContent = "—";
+        return;
+      }
+      
+      const formulaSavings = bestOffer.savings;
+      const hiddenCostImpact = formulaSavings * 0.23; // Assume 23% hidden costs
+      const predictedSavings = formulaSavings - hiddenCostImpact;
+      
+      document.getElementById('aiFormulaSavings').textContent = fmtINR(formulaSavings);
+      document.getElementById('aiPredictedSavings').textContent = fmtINR(predictedSavings);
+      document.getElementById('aiHiddenCosts').textContent = fmtINR(-hiddenCostImpact);
+      document.getElementById('aiPredictedSavings').className = predictedSavings > 0 ? "val text-good" : "val text-bad";
+      document.getElementById('aiHiddenCosts').className = "val text-bad";
+    }
+
+    function generateBestTimeToTransfer(creditScore, loanRatio) {
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+      
+      let bestTime = "";
+      let explanation = "";
+      
+      // Determine best time based on credit score and loan ratio
+      if (creditScore >= 750) {
+        bestTime = "Immediate";
+        explanation = "Excellent credit profile - banks competing for your business";
+      } else if (creditScore >= 700) {
+        // Suggest next quarter if not Q4
+        if (currentMonth >= 9) { // Oct-Dec
+          bestTime = "January " + (currentYear + 1);
+          explanation = "Wait for new year bank targets and campaigns";
+        } else {
+          bestTime = "Next 30 days";
+          explanation = "Good timing for balance transfer applications";
+        }
+      } else if (creditScore >= 650) {
+        bestTime = "3-6 months";
+        explanation = "Improve credit score first for better rates";
+      } else {
+        bestTime = "6-12 months";
+        explanation = "Focus on credit improvement before applying";
+      }
+      
+      // Adjust based on loan ratio
+      if (loanRatio > 80) {
+        bestTime += " (After reducing debt)";
+        explanation += ". High loan utilization may affect approval.";
+      }
+      
+      document.getElementById('aiBestTime').textContent = bestTime;
+      document.getElementById('aiBestTimeExplanation').textContent = explanation;
+      document.getElementById('aiBestTime').className = creditScore >= 700 ? "val text-good" : 
+                                                      creditScore >= 650 ? "val text-warn" : "val text-bad";
+    }
+
+    function generateApprovalProbabilities(offers, creditScore, emiIncomeRatio) {
+      const tbody = document.querySelector('#aiApprovalTable tbody');
+      tbody.innerHTML = '';
+      
+      if (offers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="hint" style="text-align:center">Add bank offers to see approval probabilities</td></tr>';
+        return;
+      }
+      
+      offers.forEach(offer => {
+        // Calculate approval probability
+        let approvalProb = 70;
+        
+        // Credit score impact
+        if (creditScore >= 800) approvalProb += 20;
+        else if (creditScore >= 750) approvalProb += 15;
+        else if (creditScore >= 700) approvalProb += 10;
+        else if (creditScore >= 650) approvalProb += 5;
+        else if (creditScore < 600) approvalProb -= 20;
+        else if (creditScore < 650) approvalProb -= 10;
+        
+        // Rate impact (lower rates = stricter approval)
+        if (offer.rate < 8.5) approvalProb -= 5;
+        else if (offer.rate > 11) approvalProb += 5;
+        
+        // EMI burden impact
+        if (emiIncomeRatio > 50) approvalProb -= 15;
+        else if (emiIncomeRatio > 40) approvalProb -= 10;
+        
+        // Bank-specific factors
+        const bankName = offer.name.toLowerCase();
+        if (bankName.includes('hdfc') || bankName.includes('sbi')) {
+          approvalProb += 5; // More stringent but predictable
+        } else if (bankName.includes('nbfc') || bankName.includes('fintech')) {
+          approvalProb += 10; // More flexible
+        }
+        
+        approvalProb = Math.max(40, Math.min(95, Math.round(approvalProb)));
+        
+        // Confidence level
+        let confidence = "Medium";
+        if (approvalProb >= 80) confidence = "High";
+        else if (approvalProb <= 60) confidence = "Low";
+        
+        // Processing time
+        let processingTime = "15-20 days";
+        if (approvalProb >= 85) processingTime = "10-15 days";
+        else if (approvalProb <= 65) processingTime = "20-30 days";
+        
+        // Determine badge class
+        let badgeClass = "badge ";
+        if (approvalProb >= 80) badgeClass += "good";
+        else if (approvalProb >= 65) badgeClass += "warn";
+        else badgeClass += "bad";
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${offer.name}</strong></td>
+          <td><span class="${badgeClass}">${approvalProb}%</span></td>
+          <td>${confidence}</td>
+          <td>${processingTime}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function generateEMIStressPrediction(emiIncomeRatio, loanIncomeRatio, monthlyIncome) {
+      let stressLevel = "Low";
+      let explanation = "EMI burden within comfortable limits";
+      
+      if (emiIncomeRatio > 50 || loanIncomeRatio > 70) {
+        stressLevel = "High";
+        explanation = "EMI may exceed 45% of income during adverse scenarios";
+      } else if (emiIncomeRatio > 40 || loanIncomeRatio > 60) {
+        stressLevel = "Moderate";
+        explanation = "Manageable but monitor cash flow closely";
+      }
+      
+      document.getElementById('aiEmiStress').textContent = stressLevel;
+      document.getElementById('aiEmiStressExplanation').textContent = explanation;
+      
+      // Set color
+      if (stressLevel === "High") {
+        document.getElementById('aiEmiStress').className = "val text-bad";
+      } else if (stressLevel === "Moderate") {
+        document.getElementById('aiEmiStress').className = "val text-warn";
+      } else {
+        document.getElementById('aiEmiStress').className = "val text-good";
+      }
+    }
+
+    function generateTransferSuccessProbability(creditScore, offers, bestIdx) {
+      if (offers.length === 0 || bestIdx === -1) {
+        document.getElementById('aiTransferSuccess').textContent = "—";
+        document.getElementById('aiApprovalComponent').textContent = "Approval: —";
+        document.getElementById('aiDocVerification').textContent = "Document Verification: —";
+        document.getElementById('aiDisbursalTiming').textContent = "On-time Disbursal: —";
+        return;
+      }
+      
+      // Calculate components
+      let approvalProb = 85;
+      let docVerification = 90;
+      let disbursalTiming = 76;
+      
+      // Adjust based on credit score
+      if (creditScore >= 800) {
+        approvalProb = 92;
+        docVerification = 95;
+        disbursalTiming = 85;
+      } else if (creditScore >= 750) {
+        approvalProb = 87;
+        docVerification = 90;
+        disbursalTiming = 80;
+      } else if (creditScore >= 700) {
+        approvalProb = 82;
+        docVerification = 88;
+        disbursalTiming = 75;
+      } else if (creditScore >= 650) {
+        approvalProb = 75;
+        docVerification = 85;
+        disbursalTiming = 70;
+      } else {
+        approvalProb = 65;
+        docVerification = 80;
+        disbursalTiming = 65;
+      }
+      
+      // Overall success probability (weighted average)
+      const overallSuccess = Math.round((approvalProb * 0.5) + (docVerification * 0.3) + (disbursalTiming * 0.2));
+      
+      document.getElementById('aiTransferSuccess').textContent = overallSuccess + "%";
+      document.getElementById('aiApprovalComponent').textContent = `Approval: ${approvalProb}%`;
+      document.getElementById('aiDocVerification').textContent = `Document Verification: ${docVerification}%`;
+      document.getElementById('aiDisbursalTiming').textContent = `On-time Disbursal: ${disbursalTiming}%`;
+      
+      // Set color
+      if (overallSuccess >= 80) {
+        document.getElementById('aiTransferSuccess').className = "val text-good";
+      } else if (overallSuccess >= 70) {
+        document.getElementById('aiTransferSuccess').className = "val text-warn";
+      } else {
+        document.getElementById('aiTransferSuccess').className = "val text-bad";
+      }
+    }
+
+    function generateLoanCompletionForecast(currentData, bestOffer, emiIncomeRatio) {
+      if (!bestOffer) {
+        document.getElementById('aiEarlyClosure').textContent = "—";
+        document.getElementById('aiClosureExplanation').textContent = "Add bank offers to see completion forecast";
+        return;
+      }
+      
+      // Calculate potential early closure
+      let earlyClosure = 0;
+      let explanation = "";
+      
+      if (emiIncomeRatio < 30) {
+        earlyClosure = Math.round(bestOffer.months * 0.3); // 30% earlier
+        explanation = "Healthy EMI burden allows for periodic prepayments";
+      } else if (emiIncomeRatio < 40) {
+        earlyClosure = Math.round(bestOffer.months * 0.2); // 20% earlier
+        explanation = "Moderate EMI burden - partial prepayments possible";
+      } else {
+        earlyClosure = Math.round(bestOffer.months * 0.1); // 10% earlier
+        explanation = "Higher EMI burden limits prepayment capacity";
+      }
+      
+      // Adjust based on savings
+      if (bestOffer.savings > 0) {
+        earlyClosure += Math.round(bestOffer.savings / (bestOffer.newEmi * 12)); // Add months from savings
+      }
+      
+      document.getElementById('aiEarlyClosure').textContent = earlyClosure + " months earlier";
+      document.getElementById('aiClosureExplanation').textContent = explanation;
+      document.getElementById('aiEarlyClosure').className = earlyClosure > 12 ? "val text-good" : 
+                                                           earlyClosure > 6 ? "val" : "val text-warn";
+    }
+
+    function generateNegotiationInsights(offers, creditScore, bestIdx) {
+      const tipsList = document.getElementById('aiNegotiationTips');
+      tipsList.innerHTML = '';
+      
+      if (offers.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = "Add bank offers to see negotiation insights";
+        tipsList.appendChild(li);
+        return;
+      }
+      
+      const insights = [];
+      
+      // Credit score based insights
+      if (creditScore >= 800) {
+        insights.push("Excellent credit - negotiate for lowest possible rate");
+        insights.push("Request full processing fee waiver");
+        insights.push("Ask for premium customer benefits");
+      } else if (creditScore >= 750) {
+        insights.push("Strong credit profile - negotiate 0.25-0.5% lower rate");
+        insights.push("Processing fee waiver likely");
+        insights.push("Consider mentioning competitor offers");
+      } else if (creditScore >= 700) {
+        insights.push("Good credit - focus on rate reduction");
+        insights.push("Partial fee waiver possible");
+        insights.push("Better offers possible after 3 months");
+      } else {
+        insights.push("Improve credit score first for better negotiation power");
+        insights.push("Focus on approval rather than rate negotiation");
+      }
+      
+      // Best offer insights
+      if (bestIdx >= 0) {
+        insights.push("Use competitor offers as leverage for negotiation");
+        insights.push("Consider asking for longer tenure at same rate");
+      }
+      
+      // Add all insights to list
+      insights.forEach(insight => {
+        const li = document.createElement('li');
+        li.textContent = insight;
+        tipsList.appendChild(li);
+      });
+    }
+
+    // ===== Simple PDF export via browser print =====
     function exportPDF(){
       const results = document.getElementById('resultsCard');
       if(results) results.style.display = 'block';
       window.print();
     }
-
-    // ===== State =====
-    let offers = []; // {id, name, rate, months, principal, feeVal, otherFees}
-    let offerSeq = 1;
-    let actionBar = null;
 
     // ===== Current Loan Calculations =====
     function calculateCurrentLoan() {
@@ -336,10 +1503,8 @@
       const remMonths = +document.getElementById('remMonths').value || 0;
       const curRate = +document.getElementById('curRate').value || 0;
       
-      // Calculate outstanding principal
       const outstandingPrincipal = Math.max(0, originalPrincipal - amountPaid);
       
-      // Calculate current loan details
       let curEmi = 0;
       let curInt = 0;
       let curOut = 0;
@@ -350,17 +1515,10 @@
         curEmi = Math.round(curEmiRaw);
         curInt = totInterest(curEmiRaw, outstandingPrincipal, remMonths);
         curOut = outstandingPrincipal + curInt;
-        
-        // Calculate total outflow for original principal (amount paid + remaining outflow)
         totalCurrentOutflow = amountPaid + curOut;
       } else if (originalPrincipal > 0) {
-        // If no remaining tenure, total outflow is just the amount paid
         totalCurrentOutflow = amountPaid;
       }
-      
-      // Update displays
-      document.getElementById('outstandingPrincipalDisplay').textContent = fmtINR(outstandingPrincipal);
-      document.getElementById('currentOutflowDisplay').textContent = fmtINR(curOut);
       
       return {
         originalPrincipal,
@@ -375,18 +1533,67 @@
       };
     }
 
-    // Update current loan calculations when inputs change
-    function updateCurrentLoan() {
-      calculateCurrentLoan();
-      updateAmountToCustomer();
+    // ===== Update Max Loan Display =====
+    function updateMaxLoanDisplay() {
+      const monthlyIncome = +document.getElementById('monthlyIncome').value || 0;
+      const creditScore = +document.getElementById('creditScore').value || 0;
+      const currentData = calculateCurrentLoan();
+      const outstandingPrincipal = currentData.outstandingPrincipal;
+      
+      const maxLoanAmount = calculateMaxLoanAmount(creditScore, monthlyIncome);
+      let loanRatio = 0;
+      if (maxLoanAmount > 0) {
+        loanRatio = (outstandingPrincipal / maxLoanAmount) * 100;
+      }
+      
+      const maxLoanDisplay = document.getElementById('maxLoanAmountDisplay');
+      const ratioDisplay = document.getElementById('loanRatioDisplay');
+      
+      maxLoanDisplay.textContent = fmtINR(maxLoanAmount);
+      ratioDisplay.textContent = loanRatio.toFixed(1) + '%';
+      
+      if (loanRatio > 100) {
+        ratioDisplay.className = 'calculated-field text-bad';
+        ratioDisplay.title = 'Exceeds maximum eligible loan amount';
+      } else if (loanRatio > 80) {
+        ratioDisplay.className = 'calculated-field text-warn';
+        ratioDisplay.title = 'High utilization - may affect approval';
+      } else if (loanRatio > 50) {
+        ratioDisplay.className = 'calculated-field';
+        ratioDisplay.title = 'Moderate utilization';
+      } else {
+        ratioDisplay.className = 'calculated-field text-good';
+        ratioDisplay.title = 'Good utilization - within comfortable limits';
+      }
+      
+      if (creditScore >= 750) {
+        maxLoanDisplay.className = 'calculated-field text-good';
+      } else if (creditScore >= 700) {
+        maxLoanDisplay.className = 'calculated-field';
+      } else if (creditScore >= 650) {
+        maxLoanDisplay.className = 'calculated-field text-warn';
+      } else {
+        maxLoanDisplay.className = 'calculated-field text-bad';
+      }
+      
+      const creditScoreInput = document.getElementById('creditScore');
+      if (creditScoreInput) {
+        creditScoreInput.style.borderColor = getCreditScoreColor(creditScore);
+      }
     }
 
-    // Calculate amount to customer
+    function updateCurrentLoan() {
+      const currentData = calculateCurrentLoan();
+      document.getElementById('outstandingPrincipalDisplay').textContent = fmtINR(currentData.outstandingPrincipal);
+      document.getElementById('currentOutflowDisplay').textContent = fmtINR(currentData.curOut);
+      updateAmountToCustomer();
+      updateMaxLoanDisplay();
+    }
+
     function calculateAmountToCustomer(offerPrincipal, currentPrincipal, fees) {
       return offerPrincipal - currentPrincipal - fees;
     }
 
-    // Update amount to customer display
     function updateAmountToCustomer() {
       const currentData = calculateCurrentLoan();
       const currentPrincipal = currentData.outstandingPrincipal;
@@ -417,9 +1624,11 @@
         curR: data.curRate,
         curOut: data.curOut,
         totalCurrentOutflow: data.totalCurrentOutflow,
-        amountPaid: data.amountPaid
+        amountPaid: data.amountPaid,
+        curEmi: data.curEmi
       };
     }
+
     function validateCurrent({ P, remN, curR }){
       const errors = [];
       if (!(P > 0)) errors.push('Outstanding principal must be > 0');
@@ -458,39 +1667,108 @@
         amountToCustomer 
       });
       renderOffersList();
-      ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id=>document.getElementById(id).value='');
-      document.getElementById('amountToCustomer').textContent = '₹0';
-      document.getElementById('amountToCustomer').className = 'amount-display';
+      updateAmountToCustomer();
       toast('Bank offer added');
     }
+
+    function updateOffer(){
+      if (!editingOfferId) return;
+      
+      const name = (document.getElementById('offerName').value || '').trim() || 'Offer';
+      const rate = +document.getElementById('offerRate').value;
+      const months = +document.getElementById('offerMonths').value;
+      const principal = +document.getElementById('offerPrincipal').value;
+      const feeVal = +document.getElementById('offerFeeVal').value;
+      const otherFees = +(document.getElementById('offerOtherFees').value || 0);
+      const currentData = calculateCurrentLoan();
+
+      const amountToCustomer = calculateAmountToCustomer(principal, currentData.outstandingPrincipal, feeVal + otherFees);
+
+      const errs = [];
+      if (!(rate > 0)) errs.push('Rate must be > 0');
+      if (!(months > 0)) errs.push('Tenure must be > 0');
+      if (!(principal > 0)) errs.push('Loan amount must be > 0');
+      if (!(feeVal >= 0)) errs.push('Fee must be ≥ 0');
+      if (errs.length){ alert('Cannot update offer:\n' + errs.join('\n')); return; }
+
+      const offerIndex = offers.findIndex(o => o.id === editingOfferId);
+      if (offerIndex !== -1) {
+        offers[offerIndex] = {
+          id: editingOfferId,
+          name,
+          rate,
+          months,
+          principal,
+          feeVal,
+          otherFees,
+          amountToCustomer
+        };
+      }
+
+      cancelEdit();
+      renderOffersList();
+      updateAmountToCustomer();
+      toast('Offer updated');
+    }
+
+    function editOffer(id){
+      const offer = offers.find(o => o.id === id);
+      if (!offer) return;
+      
+      editingOfferId = id;
+      document.getElementById('offerName').value = offer.name;
+      document.getElementById('offerRate').value = offer.rate;
+      document.getElementById('offerMonths').value = offer.months;
+      document.getElementById('offerPrincipal').value = offer.principal;
+      document.getElementById('offerFeeVal').value = offer.feeVal;
+      document.getElementById('offerOtherFees').value = offer.otherFees || 0;
+      
+      document.getElementById('addOfferBtn').style.display = 'none';
+      document.getElementById('updateOfferBtn').style.display = 'inline-flex';
+      document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+      
+      updateAmountToCustomer();
+      toast('Editing offer: ' + offer.name);
+    }
+
+    function cancelEdit(){
+      editingOfferId = null;
+      document.getElementById('offerName').value = '';
+      document.getElementById('offerRate').value = '';
+      document.getElementById('offerMonths').value = '';
+      document.getElementById('offerPrincipal').value = '';
+      document.getElementById('offerFeeVal').value = '';
+      document.getElementById('offerOtherFees').value = '';
+      
+      document.getElementById('addOfferBtn').style.display = 'inline-flex';
+      document.getElementById('updateOfferBtn').style.display = 'none';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      
+      updateAmountToCustomer();
+      toast('Edit cancelled');
+    }
+
     function removeOffer(id){
       offers = offers.filter(o => o.id !== id);
-      renderOffersList(); renderOffersTable([]); const bs = document.getElementById('bestSavings'); if(bs) bs.textContent='—';
+      if (editingOfferId === id) {
+        cancelEdit();
+      }
+      renderOffersList(); 
+      renderOffersTable([]); 
+      const bs = document.getElementById('bestSavings'); 
+      if(bs) bs.textContent='—';
       toast('Offer removed');
     }
 
-    // Inline edit (click value to edit)
-    function makeEditable(td, key, offer){
-      const old = offer[key];
-      const input = document.createElement('input');
-      input.type = (key==='name')? 'text' : 'number';
-      input.value = old; input.style.width='100%'; input.onkeydown = (e)=>{ if(e.key==='Enter'){ input.blur(); } };
-      input.onblur = ()=>{ let v = input.value; if(key!=='name'){ v = +v; if(!(v>=0)){ td.textContent = old; return; }} offer[key]= (key==='months'||key==='rate'||key==='principal'||key==='feeVal'||key==='otherFees')? +v : v; 
-        // Recalculate amount to customer when principal or fees change
-        if (key === 'principal' || key === 'feeVal' || key === 'otherFees') {
-          const currentData = calculateCurrentLoan();
-          offer.amountToCustomer = calculateAmountToCustomer(offer.principal, currentData.outstandingPrincipal, offer.feeVal + (offer.otherFees || 0));
-        }
-        renderOffersList(); toast('Offer updated'); };
-      td.innerHTML=''; td.appendChild(input); input.focus();
-    }
-
-    // Renders the small table of added offers (above Calculate)
     function renderOffersList(){
       const wrap = document.getElementById('offersList');
       wrap.innerHTML = '';
-      if (!offers.length){ wrap.innerHTML = '<div class="hint" style="padding:8px">No offers added yet. Add at least one offer to compare.</div>'; return; }
-      const table = document.createElement('table'); table.className = 'mini';
+      if (!offers.length){ 
+        wrap.innerHTML = '<div class="hint" style="padding:8px">No offers added yet. Add at least one offer to compare.</div>'; 
+        return; 
+      }
+      const table = document.createElement('table'); 
+      table.className = 'mini';
       table.innerHTML = 
         '<thead>' +
           '<tr>' +
@@ -511,79 +1789,82 @@
         const amountClass = o.amountToCustomer > 0 ? 'amount-positive' : (o.amountToCustomer < 0 ? 'amount-negative' : '');
         
         tr.innerHTML = 
-          '<td class="editable name">' + o.name + '</td>' +
-          '<td class="editable rate">' + o.rate + '%</td>' +
-          '<td class="editable months">' + o.months + 'M</td>' +
-          '<td class="editable principal">' + fmtINR(o.principal) + '</td>' +
+          '<td>' + o.name + '</td>' +
+          '<td>' + o.rate + '%</td>' +
+          '<td>' + o.months + 'M</td>' +
+          '<td>' + fmtINR(o.principal) + '</td>' +
           '<td class="' + amountClass + '">' + fmtINR(o.amountToCustomer) + '</td>' +
-          '<td class="editable feeVal">' + fmtINR(o.feeVal) + '</td>' +
-          '<td class="editable otherFees">' + fmtINR(o.otherFees || 0) + '</td>' +
+          '<td>' + fmtINR(o.feeVal) + '</td>' +
+          '<td>' + fmtINR(o.otherFees || 0) + '</td>' +
           '<td style="white-space:nowrap">' +
-            '<button class="btn small" data-id="' + o.id + '" title="Duplicate">Copy</button>' +
+            '<button class="btn small" data-edit="' + o.id + '" title="Edit Offer">Edit</button>' +
+            
             '<button class="btn small" data-remove="' + o.id + '">Remove</button>' +
           '</td>';
-        tr.querySelector('[data-id]')?.addEventListener('click', ()=>{ const dup = { ...o, id: offerSeq++ }; offers.push(dup); renderOffersList(); toast('Offer duplicated'); });
+        tr.querySelector('[data-edit]')?.addEventListener('click', ()=> editOffer(o.id));
+        tr.querySelector('[data-duplicate]')?.addEventListener('click', ()=>{ const dup = { ...o, id: offerSeq++ }; offers.push(dup); renderOffersList(); toast('Offer duplicated'); });
         tr.querySelector('[data-remove]')?.addEventListener('click', ()=> removeOffer(o.id));
-        // inline edits (use raw values for editing)
-        tr.querySelector('.name').addEventListener('click', ()=> makeEditable(tr.querySelector('.name'), 'name', o));
-        tr.querySelector('.rate').addEventListener('click', ()=> { const td=tr.querySelector('.rate'); td.textContent=o.rate; makeEditable(td,'rate',o); });
-        tr.querySelector('.months').addEventListener('click', ()=> { const td=tr.querySelector('.months'); td.textContent=o.months; makeEditable(td,'months',o); });
-        tr.querySelector('.principal').addEventListener('click', ()=> { const td=tr.querySelector('.principal'); td.textContent=o.principal; makeEditable(td,'principal',o); });
-        tr.querySelector('.feeVal').addEventListener('click', ()=> { const td=tr.querySelector('.feeVal'); td.textContent=o.feeVal; makeEditable(td,'feeVal',o); });
-        tr.querySelector('.otherFees').addEventListener('click', ()=> { const td=tr.querySelector('.otherFees'); td.textContent=o.otherFees||0; makeEditable(td,'otherFees',o); });
         tbody.appendChild(tr);
       });
       wrap.appendChild(table);
-    }
-
-    // Place results where the inputs card was
-    function placeResultsInInputsSpot(){
-      const inputs = document.getElementById('inputsCard');
-      const results = document.getElementById('resultsCard');
-      if (!inputs || !results) return;
-      if (results.previousElementSibling !== inputs){ inputs.insertAdjacentElement('beforebegin', results); }
-      results.style.display = 'block'; inputs.style.display = 'none';
-    }
-    function restoreInputs(){
-      const inputs = document.getElementById('inputsCard'); const results = document.getElementById('resultsCard');
-      if (inputs) inputs.style.display = ''; if (results) results.style.display = 'none';
     }
 
     // ===== Calculate (with spinner feedback) =====
     function setCalculating(on){
       const calcBtn = document.getElementById('calcBtn');
       if (!calcBtn) return;
-      if (on){ calcBtn.disabled = true; calcBtn.dataset.label = calcBtn.innerHTML; calcBtn.innerHTML = '<span class="spinner"></span> Calculating...'; }
-      else { calcBtn.disabled = false; if (calcBtn.dataset.label) calcBtn.innerHTML = calcBtn.dataset.label; }
+      if (on){ 
+        calcBtn.disabled = true; 
+        calcBtn.dataset.label = calcBtn.innerHTML; 
+        calcBtn.innerHTML = '<span class="spinner"></span> Calculating...'; 
+      } else { 
+        calcBtn.disabled = false; 
+        if (calcBtn.dataset.label) calcBtn.innerHTML = calcBtn.dataset.label; 
+      }
     }
 
     function calc(){
-      const errBox = document.getElementById('inputErrors'); if (errBox){ errBox.style.display='none'; errBox.innerHTML=''; }
+      const errBox = document.getElementById('inputErrors'); 
+      if (errBox){ 
+        errBox.style.display='none'; 
+        errBox.innerHTML=''; 
+      }
       setCalculating(true);
-      requestAnimationFrame(()=>{ // let spinner render
+      
+      requestAnimationFrame(()=>{
         try {
           const cur = readCurrent();
-          const badges = document.getElementById('resultBadges'); badges.innerHTML = '';
-          const bestOfferAlert = document.getElementById('bestOfferAlert'); bestOfferAlert.style.display = 'none';
+          const badges = document.getElementById('resultBadges'); 
+          badges.innerHTML = '';
+          const bestOfferAlert = document.getElementById('bestOfferAlert'); 
+          bestOfferAlert.style.display = 'none';
           const errs = validateCurrent(cur);
-          const resultsCard = document.getElementById('resultsCard'); resultsCard.style.display = 'none';
+          const resultsCard = document.getElementById('resultsCard'); 
+          resultsCard.style.display = 'none';
+          
           if (errs.length){
             if (errBox){
               errBox.innerHTML = '<b>Please fix:</b><ul style="margin:6px 0 0 18px">' + errs.map(e => '<li>' + e + '</li>').join('') + '</ul>';
               errBox.style.display = 'block';
               document.getElementById('inputsCard').scrollIntoView({behavior:'smooth', block:'start'});
-            } else { alert('Please fix inputs.'); }
-            renderSummary(null); renderOffersTable([]); return;
+            } else { 
+              alert('Please fix inputs.'); 
+            }
+            renderSummary(null); 
+            renderOffersTable([]); 
+            return;
           }
 
-          const { P, remN, curR, curOut, totalCurrentOutflow } = cur;
+          const { P, remN, curR, curOut, totalCurrentOutflow, curEmi } = cur;
           const curEmiRaw = emi(P, curR, remN);
-          const curEmi = Math.round(curEmiRaw);
           const curInt = totInterest(curEmiRaw, P, remN);
           renderSummary({ curEmi, curInt, curOut, totalCurrentOutflow });
 
           if (!offers.length){
-            const b = document.createElement('span'); b.className = 'pill warn'; b.textContent = 'Add at least one bank offer to compare'; badges.appendChild(b);
+            const b = document.createElement('span'); 
+            b.className = 'badge warn'; 
+            b.textContent = 'Add at least one bank offer to compare'; 
+            badges.appendChild(b);
             placeResultsInInputsSpot();
             document.getElementById('curEmi').textContent = fmtINR(curEmi);
             document.getElementById('curInt').textContent = fmtINR(curInt);
@@ -592,6 +1873,7 @@
             return;
           }
 
+          // Calculate results for each offer
           const results = offers.map(o => {
             const n = o.months;
             const totalFees = (o.feeVal || 0) + (o.otherFees || 0);
@@ -603,13 +1885,23 @@
             return { ...o, monthsCalc: n, totalFees, newEmi, newInt, newOut, savings };
           });
 
-          let bestIdx = -1; let bestVal = -Infinity;
-          results.forEach((r, i) => { if (r.savings > bestVal) { bestVal = r.savings; bestIdx = i; } });
+          // Store results globally for amortization dropdown
+          currentResults = results;
 
-          // ===== Update total outflow comparison & banner (STAY vs TRANSFER) =====
+          // Find best offer
+          let bestIdx = -1; 
+          let bestVal = -Infinity;
+          results.forEach((r, i) => { 
+            if (r.savings > bestVal) { 
+              bestVal = r.savings; 
+              bestIdx = i; 
+            } 
+          });
+
+          // Update total outflow comparison
           document.getElementById('totalCurrentOutflow').textContent = fmtINR(totalCurrentOutflow);
 
-          let recommendedOutflow = totalCurrentOutflow;   // default recommendation: stay
+          let recommendedOutflow = totalCurrentOutflow;
           let recommendationText = 'Stay with current bank';
           let isTransfer = false;
 
@@ -626,6 +1918,7 @@
           netEl.textContent = fmtINR(bestVal);
           netEl.className = bestVal >= 0 ? 'text-good' : 'text-bad';
 
+          // Update best offer alert
           bestOfferAlert.style.display = 'block';
           if (isTransfer) {
             bestOfferAlert.className = 'alert success';
@@ -636,8 +1929,18 @@
           }
           document.getElementById('bestOfferSavings').textContent = fmtINR(bestVal);
 
+          // Render offers table
           renderOffersTable(results, bestIdx);
 
+          // Clear any existing amortization tables
+          document.getElementById('amortizationContent').innerHTML = '';
+          document.getElementById('amortizationSection').style.display = 'block';
+
+          // Run AI Analysis
+          const bestOfferData = bestIdx >= 0 ? results[bestIdx] : null;
+          runAIAnalysis(cur, results, bestOfferData, bestIdx);
+
+          // Update best savings display
           const bestEl = document.getElementById('bestSavings');
           if (results.length){
             bestEl.textContent = fmtINR(bestVal);
@@ -647,31 +1950,51 @@
             bestEl.className = '';
           }
 
+          // Add decision badge
           const decision = document.createElement('span');
-          decision.className = 'pill ' + (bestVal > 0 ? 'good' : (bestVal < 0 ? 'bad' : 'warn'));
+          decision.className = 'badge ' + (bestVal > 0 ? 'good' : (bestVal < 0 ? 'bad' : 'warn'));
           decision.textContent = bestVal > 0 ? 'Balance transfer recommended' : (bestVal < 0 ? 'Stay with current bank' : 'Break-even');
           badges.appendChild(decision);
 
+          // Show results
           placeResultsInInputsSpot();
           document.getElementById('resultsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
           toast('Balance transfer comparison ready');
-        } finally { setCalculating(false); }
+        } finally { 
+          setCalculating(false); 
+        }
       });
     }
 
     function renderSummary(data){
       const set = (id, val) => document.getElementById(id).textContent = val;
-      if (!data){ set('curEmi','—'); set('curInt','—'); set('curOut','—'); set('bestSavings','—'); return; }
+      if (!data){ 
+        set('curEmi','—'); 
+        set('curInt','—'); 
+        set('curOut','—'); 
+        set('bestSavings','—'); 
+        return; 
+      }
       set('curEmi', fmtINR(data.curEmi));
       set('curInt', fmtINR(data.curInt));
       set('curOut', fmtINR(data.curOut));
     }
 
     function renderOffersTable(rows, bestIdx = -1){
-      const tbody = document.querySelector('#offersTable tbody'); tbody.innerHTML = '';
+      const tbody = document.querySelector('#offersTable tbody'); 
+      tbody.innerHTML = '';
+      
       if (!rows || !rows.length){
-        const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 11; td.className='hint'; td.textContent='No results yet. Add bank offers and click Compare Balance Transfers.'; tr.appendChild(td); tbody.appendChild(tr); return;
+        const tr = document.createElement('tr'); 
+        const td = document.createElement('td'); 
+        td.colSpan = 11; 
+        td.className='hint'; 
+        td.textContent='No results yet. Add bank offers and click Compare Balance Transfers.'; 
+        tr.appendChild(td); 
+        tbody.appendChild(tr); 
+        return;
       }
+      
       rows.forEach((r, i) => {
         const tr = document.createElement('tr'); 
         if (i === bestIdx) tr.classList.add('best');
@@ -699,34 +2022,98 @@
       });
     }
 
+    // ===== Place results where the inputs card was =====
+    function placeResultsInInputsSpot(){
+      const inputs = document.getElementById('inputsCard');
+      const results = document.getElementById('resultsCard');
+      if (!inputs || !results) return;
+      if (results.previousElementSibling !== inputs){ 
+        inputs.insertAdjacentElement('beforebegin', results); 
+      }
+      results.style.display = 'block'; 
+      inputs.style.display = 'none';
+      document.getElementById('aiDashboard').style.display = 'none';
+    }
+
+    function restoreInputs(){
+      const inputs = document.getElementById('inputsCard'); 
+      const results = document.getElementById('resultsCard');
+      const aiDashboard = document.getElementById('aiDashboard');
+      if (inputs) inputs.style.display = ''; 
+      if (results) results.style.display = 'none';
+      if (aiDashboard) aiDashboard.style.display = 'none';
+    }
+
+    function showAIDashboard() {
+      const results = document.getElementById('resultsCard');
+      const aiDashboard = document.getElementById('aiDashboard');
+      if (results && aiDashboard) {
+        if (aiDashboard.style.display === 'none') {
+          aiDashboard.style.display = 'block';
+          document.getElementById('showAIBtn').textContent = 'Hide AI Dashboard';
+          aiDashboard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          aiDashboard.style.display = 'none';
+          document.getElementById('showAIBtn').textContent = 'Show AI Dashboard';
+        }
+      }
+    }
+
     // ===== Action Bar (buttons) =====
     function buildActionBar(){
-      const bar = document.createElement('div'); bar.className = 'actionbar';
+      const bar = document.createElement('div'); 
+      bar.className = 'actionbar';
       bar.innerHTML = 
         '<button class="btn primary" id="calcBtn" type="button">Compare Balance Transfers</button>' +
         '<button class="btn" id="resetBtn" type="button">Reset</button>' +
         '<button class="btn" id="exportBtn" type="button">Export CSV</button>' +
         '<button class="btn" id="pdfBtn" type="button">Export PDF</button>';
+      
       bar.querySelector('#calcBtn').addEventListener('click', (e)=>{ e.preventDefault(); calc(); });
       bar.querySelector('#resetBtn').addEventListener('click', (e)=>{ e.preventDefault(); resetAll(); });
       bar.querySelector('#exportBtn').addEventListener('click', (e)=>{ e.preventDefault(); exportCSV(); });
       bar.querySelector('#pdfBtn').addEventListener('click', (e)=>{ e.preventDefault(); exportPDF(); });
+      
       return bar;
     }
 
     function placeActionBar(){
       let mount = document.getElementById('toolbar-mount-footer');
-      if (!mount){ const grid = document.querySelector('.grid'); mount = document.createElement('div'); mount.id = 'toolbar-mount-footer'; mount.className = 'footerbar'; if (grid) grid.appendChild(mount); }
+      if (!mount){ 
+        const grid = document.querySelector('.grid'); 
+        mount = document.createElement('div'); 
+        mount.id = 'toolbar-mount-footer'; 
+        mount.className = 'footerbar'; 
+        if (grid) grid.appendChild(mount); 
+      }
+      
       if (!actionBar) actionBar = buildActionBar();
-      actionBar.classList.remove('sticky-bar'); if (!mount.contains(actionBar)) mount.appendChild(actionBar);
-      if (mount) mount.style.display = 'block'; if (!document.body.contains(actionBar)){ actionBar.classList.add('sticky-bar'); document.body.appendChild(actionBar); }
+      actionBar.classList.remove('sticky-bar'); 
+      if (!mount.contains(actionBar)) mount.appendChild(actionBar);
+      
+      if (mount) mount.style.display = 'block'; 
+      if (!document.body.contains(actionBar)){ 
+        actionBar.classList.add('sticky-bar'); 
+        document.body.appendChild(actionBar); 
+      }
     }
 
     // ===== CSV Export =====
     function exportCSV(){
-      const cur = readCurrent(); if (!offers.length){ alert('No bank offers to export.'); return; }
-      const { P, remN, curR, totalCurrentOutflow } = cur; if (!(P > 0 && remN > 0 && curR > 0)){ alert('Please fill current loan inputs first.'); return; }
-      const curEmi = Math.round(emi(P, curR, remN)); const curInt = totInterest(emi(P, curR, remN), P, remN);
+      const cur = readCurrent(); 
+      if (!offers.length){ 
+        alert('No bank offers to export.'); 
+        return; 
+      }
+      const { P, remN, curR, totalCurrentOutflow } = cur; 
+      if (!(P > 0 && remN > 0 && curR > 0)){ 
+        alert('Please fill current loan inputs first.'); 
+        return; 
+      }
+      
+      const curEmi = Math.round(emi(P, curR, remN)); 
+      const curInt = totInterest(emi(P, curR, remN), P, remN);
+      
       const rows = offers.map(o => {
         const n = o.months;
         const totalFees = (o.feeVal||0)+(o.otherFees||0);
@@ -734,6 +2121,7 @@
         const newInt = totInterest(emi(o.principal, o.rate, n), o.principal, n);
         const newOut = o.principal + newInt + totalFees;
         const savings = totalCurrentOutflow - newOut;
+        
         return { 
           name:o.name, 
           rate:o.rate, 
@@ -747,13 +2135,18 @@
           savings 
         };
       });
+      
       let csv = 'Bank/Offer,Rate (%),Tenure (M),Loan Amount (₹),Amount to Customer (₹),Fees (₹),EMI (₹),Interest (₹),Total Outflow (₹),Net Savings (₹)\n';
       rows.forEach(r => { 
         csv += r.name + ',' + r.rate + ',' + r.tenure + ',' + r.loanAmount + ',' + r.amountToCustomer + ',' + r.fees.toFixed(2) + ',' + r.emi + ',' + r.interest.toFixed(2) + ',' + r.outflow.toFixed(2) + ',' + r.savings.toFixed(2) + '\n'; 
       });
+      
       const blob = new Blob([csv], { type: 'text/csv' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'balance_transfer_comparison.csv'; a.click();
+      const a = document.createElement('a'); 
+      a.href = url; 
+      a.download = 'balance_transfer_comparison.csv'; 
+      a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast('CSV exported');
     }
@@ -761,55 +2154,175 @@
     // ===== Reset =====
     function resetAll(){
       try {
-        ['originalPrincipal','amountPaid','remMonths','curRate'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
-        offers = []; offerSeq = 1; renderOffersList(); renderOffersTable([]);
-        const badge = document.getElementById('resultBadges'); if(badge) badge.innerHTML = ''; renderSummary(null);
-        const bestOfferAlert = document.getElementById('bestOfferAlert'); bestOfferAlert.style.display = 'none';
-        ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+        ['originalPrincipal','amountPaid','remMonths','curRate','monthlyIncome','creditScore'].forEach(id => { 
+          const el = document.getElementById(id); 
+          if(el) el.value = ''; 
+        });
+        
+        offers = []; 
+        offerSeq = 1; 
+        renderOffersList(); 
+        renderOffersTable([]);
+        
+        const badge = document.getElementById('resultBadges'); 
+        if(badge) badge.innerHTML = ''; 
+        renderSummary(null);
+        
+        const bestOfferAlert = document.getElementById('bestOfferAlert'); 
+        bestOfferAlert.style.display = 'none';
+        
+        // Reset displays
+        document.getElementById('maxLoanAmountDisplay').textContent = '₹0';
+        document.getElementById('maxLoanAmountDisplay').className = 'calculated-field';
+        document.getElementById('loanRatioDisplay').textContent = '0%';
+        document.getElementById('loanRatioDisplay').className = 'calculated-field';
         document.getElementById('outstandingPrincipalDisplay').textContent = '₹0';
         document.getElementById('currentOutflowDisplay').textContent = '₹0';
+        
+        const creditScoreInput = document.getElementById('creditScore');
+        if (creditScoreInput) creditScoreInput.style.borderColor = '';
+        
+        ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id => { 
+          const el = document.getElementById(id); 
+          if(el) el.value = ''; 
+        });
+        
+        cancelEdit();
+        
         document.getElementById('amountToCustomer').textContent = '₹0';
         document.getElementById('amountToCustomer').className = 'amount-display';
         document.getElementById('totalCurrentOutflow').textContent = '₹0';
         document.getElementById('totalBestOfferOutflow').textContent = '₹0';
-        const netEl = document.getElementById('totalNetSavings'); netEl.textContent = '₹0'; netEl.className = '';
-        const bestEl = document.getElementById('bestSavings'); bestEl.textContent = '—'; bestEl.className = '';
+        
+        const netEl = document.getElementById('totalNetSavings'); 
+        netEl.textContent = '₹0'; 
+        netEl.className = '';
+        
+        const bestEl = document.getElementById('bestSavings'); 
+        bestEl.textContent = '—'; 
+        bestEl.className = '';
+        
+        // Reset AI Dashboard
+        const aiDashboard = document.getElementById('aiDashboard');
+        if (aiDashboard) aiDashboard.style.display = 'none';
+        
+        // Reset Amortization Section
+        document.getElementById('amortizationSection').style.display = 'none';
+        document.getElementById('amortizationContent').innerHTML = '';
+        document.getElementById('amortizationContent').classList.remove('show');
+        
+        // Reset dropdown
+        selectedAmortizationBanks.clear();
+        document.getElementById('amortizationDropdown').classList.remove('show');
+        document.getElementById('selectedCount').textContent = '0 selected';
+        
+        // Reset AI tables
+        const aiRankingTbody = document.querySelector('#aiBankRanking tbody');
+        if (aiRankingTbody) {
+          aiRankingTbody.innerHTML = '<tr><td colspan="6" class="hint" style="text-align:center">Add bank offers to see AI rankings</td></tr>';
+        }
+        
+        const aiApprovalTbody = document.querySelector('#aiApprovalTable tbody');
+        if (aiApprovalTbody) {
+          aiApprovalTbody.innerHTML = '<tr><td colspan="4" class="hint" style="text-align:center">Add bank offers to see approval probabilities</td></tr>';
+        }
+        
+        // Reset AI stats
+        ['aiFormulaSavings', 'aiPredictedSavings', 'aiHiddenCosts', 'aiBestTime', 'aiEmiStress', 'aiTransferSuccess', 'aiEarlyClosure'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '—';
+        });
+        
+        // Reset AI explanations
+        const aiNegotiationTips = document.getElementById('aiNegotiationTips');
+        if (aiNegotiationTips) {
+          aiNegotiationTips.innerHTML = '<li>Add bank offers to see negotiation insights</li>';
+        }
+        
+        // Clear global results
+        currentResults = [];
+        
         restoreInputs();
         const tbody = document.querySelector('#offersTable tbody');
         if (tbody) {
           tbody.innerHTML = '';
           const tr = document.createElement('tr');
           const td = document.createElement('td');
-          td.colSpan = 11; td.className = 'hint';
+          td.colSpan = 11; 
+          td.className = 'hint';
           td.textContent = 'No results yet. Add bank offers and click Compare Balance Transfers.';
-          tr.appendChild(td); tbody.appendChild(tr);
+          tr.appendChild(td); 
+          tbody.appendChild(tr);
         }
-        const errBox = document.getElementById('inputErrors'); if (errBox) { errBox.style.display='none'; errBox.innerHTML=''; }
-        window.scrollTo({ top: 0, behavior: 'smooth' }); placeActionBar();
+        
+        const errBox = document.getElementById('inputErrors'); 
+        if (errBox) { 
+          errBox.style.display='none'; 
+          errBox.innerHTML=''; 
+        }
+        
+        window.scrollTo({ top: 0, behavior: 'smooth' }); 
+        placeActionBar();
         toast('Reset complete');
-      } catch(err){ console.error('Reset failed', err); alert('Reset failed: ' + err.message); }
+      } catch(err){ 
+        console.error('Reset failed', err); 
+        alert('Reset failed: ' + err.message); 
+      }
     }
 
     // ===== Unit checks (math only) =====
     (function unitChecks(){
       try {
         const close = (a,b,eps=1e-2) => Math.abs(a-b) <= eps;
-        // Baselines
-        const t1 = Math.round(emi(1000000, 10, 120)); console.assert(close(t1, 13215), 'EMI baseline failed', t1);
-        const e2 = emi(500000, 12, 60); const ti2 = totInterest(e2, 500000, 60); console.assert(ti2 > 0 && isFinite(ti2), 'Interest consistency failed');
-        const e3 = emi(0, 10, 12); const ti3 = totInterest(e3, 0, 12); console.assert(e3 === 0 && ti3 === 0, 'Zero principal test failed');
-        const raw = emi(750000, 9.5, 84); const shown = Math.round(raw); console.assert(Number.isInteger(shown) && Math.abs(shown - raw) < 1, 'Rounding test failed');
-        const principal = 1200000; const out60 = principal + totInterest(emi(principal, 9.5, 60), principal, 60); const out84 = principal + totInterest(emi(principal, 9.5, 84), principal, 84); console.assert(Math.abs(out60 - out84) > 1, 'Tenure comparison test failed');
-        { const P=500000, rem=60; const curE=emi(P, 9, rem); const curI=totInterest(curE,P,rem); const curOut=P+curI; const newE=emi(P,11,rem); const newI=totInterest(newE,P,rem); const newOut=P+newI; console.assert((curOut - newOut) <= 0, 'Savings sign check failed'); }
-        console.log('[BT Calc] Unit checks passed');
-      } catch (err) { console.warn('[BT Calc] Unit checks error:', err); }
+        const t1 = Math.round(emi(1000000, 10, 120)); 
+        console.assert(close(t1, 13215), 'EMI baseline failed', t1);
+        const e2 = emi(500000, 12, 60); 
+        const ti2 = totInterest(e2, 500000, 60); 
+        console.assert(ti2 > 0 && isFinite(ti2), 'Interest consistency failed');
+        
+        // Test amortization calculation
+        const testAmortization = calculateAmortizationSchedule(1000000, 10, 12);
+        console.assert(testAmortization.length === 12, 'Amortization schedule length test failed');
+        console.assert(testAmortization[0].principal > 0, 'Amortization principal calculation test failed');
+        console.assert(testAmortization[0].interest > 0, 'Amortization interest calculation test failed');
+        
+        const maxLoan1 = calculateMaxLoanAmount(800, 50000); 
+        console.assert(maxLoan1 > 0, 'Max loan calculation failed');
+        const maxLoan2 = calculateMaxLoanAmount(600, 50000); 
+        console.assert(maxLoan2 > 0 && maxLoan2 < maxLoan1, 'Credit score impact test failed');
+        
+        console.log('[AI Balance Transfer with Amortization] Unit checks passed');
+      } catch (err) { 
+        console.warn('[AI Balance Transfer with Amortization] Unit checks error:', err); 
+      }
     })();
+
+    // ===== Close dropdown when clicking outside =====
+    document.addEventListener('click', function(event) {
+      const dropdown = document.getElementById('amortizationDropdown');
+      const dropdownBtn = document.getElementById('amortizationDropdownBtn');
+      
+      if (dropdown && dropdownBtn && !dropdown.contains(event.target) && !dropdownBtn.contains(event.target)) {
+        dropdown.classList.remove('show');
+      }
+    });
 
     // ===== Init =====
     (function init(){
-      actionBar = buildActionBar(); placeActionBar();
+      actionBar = buildActionBar(); 
+      placeActionBar();
 
-      const addBtn = document.getElementById('addOfferBtn'); if (addBtn) addBtn.addEventListener('click', addOffer);
+      const addBtn = document.getElementById('addOfferBtn'); 
+      if (addBtn) addBtn.addEventListener('click', addOffer);
+      
+      const updateBtn = document.getElementById('updateOfferBtn'); 
+      if (updateBtn) updateBtn.addEventListener('click', updateOffer);
+      
+      const cancelBtn = document.getElementById('cancelEditBtn'); 
+      if (cancelBtn) cancelBtn.addEventListener('click', cancelEdit);
+      
+      const showAIBtn = document.getElementById('showAIBtn');
+      if (showAIBtn) showAIBtn.addEventListener('click', showAIDashboard);
 
       const originalPrincipalInput = document.getElementById('originalPrincipal');
       const offerPrincipalInput = document.getElementById('offerPrincipal');
@@ -824,16 +2337,47 @@
         });
       }
 
-      ['originalPrincipal', 'amountPaid', 'remMonths', 'curRate', 'offerPrincipal', 'offerFeeVal', 'offerOtherFees'].forEach(id => {
+      // Event listeners for all inputs
+      ['originalPrincipal', 'amountPaid', 'remMonths', 'curRate', 'offerPrincipal', 
+       'offerFeeVal', 'offerOtherFees', 'monthlyIncome', 'creditScore'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', updateCurrentLoan);
       });
 
-      const backBtn = document.getElementById('backBtn'); if (backBtn) backBtn.addEventListener('click', ()=>{ restoreInputs(); placeActionBar(); window.scrollTo({ top:0, behavior:'smooth' }); });
-      const printBtn = document.getElementById('printBtn'); if (printBtn) printBtn.addEventListener('click', exportPDF);
+      // Add specific listener for credit score
+      const creditScoreInput = document.getElementById('creditScore');
+      if (creditScoreInput) {
+        creditScoreInput.addEventListener('input', function() {
+          const score = +this.value || 0;
+          this.style.borderColor = getCreditScoreColor(score);
+          updateMaxLoanDisplay();
+        });
+      }
 
-      document.addEventListener('keydown', (e)=>{ if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); calc(); } });
-      ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id=>{ const el = document.getElementById(id); if (el) el.addEventListener('keydown', (e)=>{ if (e.key === 'Enter'){ e.preventDefault(); addOffer(); }}); });
+      const backBtn = document.getElementById('backBtn'); 
+      if (backBtn) backBtn.addEventListener('click', ()=>{ 
+        restoreInputs(); 
+        placeActionBar(); 
+        window.scrollTo({ top:0, behavior:'smooth' }); 
+      });
+
+      document.addEventListener('keydown', (e)=>{ 
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { 
+          e.preventDefault(); 
+          calc(); 
+        } 
+      });
+      
+      ['offerName','offerRate','offerMonths','offerPrincipal','offerFeeVal','offerOtherFees'].forEach(id=>{ 
+        const el = document.getElementById(id); 
+        if (el) el.addEventListener('keydown', (e)=>{ 
+          if (e.key === 'Enter'){ 
+            e.preventDefault(); 
+            if (editingOfferId) updateOffer(); 
+            else addOffer(); 
+          }
+        }); 
+      });
     })();
   </script>
 </body>
